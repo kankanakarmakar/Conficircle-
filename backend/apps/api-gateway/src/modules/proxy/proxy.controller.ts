@@ -1,74 +1,63 @@
-/**
- * Thin HTTP proxy controller. This is routing, not business logic:
- * the gateway forwards prefixed requests (`/identity/**`, `/content/**`,
- * `/assessment/**`, `/progress/**`) to the matching upstream service and
- * relays the correlation ID header. Domain-level controllers will
- * replace this per feature; only the gateway exposes this entry point.
- */
 import {
   All,
-  Body,
   Controller,
-  HttpCode,
-  HttpException,
-  HttpStatus,
-  Inject,
-  Logger,
   Param,
-  Headers,
   Req,
-  Get,
+  Res,
 } from "@nestjs/common";
-import type { Request } from "express";
-import { ApiOperation, ApiTags } from "@nestjs/swagger";
+import type { Response } from "express";
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from "@nestjs/swagger";
+import { ProxyService } from "./proxy.service";
+import type { GatewayRequest } from "../../common/jwt-auth.guard";
 
-export interface RelayConfig {
-  [service: string]: string;
-}
-
-export const UPSTREAMS = Symbol("UPSTREAMS");
-
-@ApiTags("routes")
-@Controller()
+/**
+ * Versioned public surface. Every `/api/v1/<domain>/**` request is routed
+ * to exactly one configured downstream service; the gateway contains no
+ * domain business logic and no database access.
+ */
+@ApiTags("Gateway")
+@ApiBearerAuth("bearer")
+@Controller("api/v1")
 export class ProxyController {
-  private readonly logger = new Logger(ProxyController.name);
+  constructor(private readonly proxyService: ProxyService) {}
 
-  constructor(@Inject(UPSTREAMS) private readonly relays: RelayConfig) {}
-
-  @Get("routes")
-  @ApiOperation({ summary: "List configured upstream routings (development aid)" })
-  routes() {
-    return { ...this.relays };
-  }
-
-  /** Relay `/:service/**` to the configured upstream service. */
-  @All(":service/*path")
-  @HttpCode(500)
+  @All([":domain", ":domain/*"])
+  @ApiOperation({
+    summary: "Proxy a versioned API request to its owning microservice",
+    description:
+      "Domains: auth/users/guest → identity, topics/questions/resources/quicktips → content, " +
+      "assessments → assessment, progress/dashboard → progress. Method, query, body and " +
+      "status are preserved. Correlation and verified identity headers are injected.",
+  })
+  @ApiParam({ name: "domain", example: "topics" })
+  @ApiResponse({ status: 200, description: "Downstream response relayed" })
+  @ApiResponse({ status: 401, description: "Missing, invalid or expired access token" })
+  @ApiResponse({ status: 404, description: "Unknown gateway route" })
+  @ApiResponse({ status: 429, description: "Rate limit exceeded" })
+  @ApiResponse({ status: 502, description: "Downstream service unavailable" })
+  @ApiResponse({ status: 504, description: "Downstream service timed out" })
   async relay(
-    @Req() req: Request,
-    @Param("service") service: string,
-    @Body() body: unknown,
-    @Headers("x-request-id") correlationId?: string,
-  ) {
-    const base = this.relays[service];
-    if (!base) {
-      throw new HttpException(`Unknown upstream service: ${service}`, HttpStatus.NOT_FOUND);
+    @Req() request: GatewayRequest,
+    @Res() response: Response,
+    @Param("domain") domain: string,
+  ): Promise<void> {
+    const result = await this.proxyService.forward(request, domain);
+
+    for (const [name, value] of Object.entries(result.headers)) {
+      response.setHeader(name, value);
     }
-    const upstreamPath = (req.originalUrl ?? req.url).replace(`/${service}`, "");
-    const url = `${base}${upstreamPath}`;
-    try {
-      const res = await fetch(url, {
-        method: req.method,
-        headers: {
-          "content-type": "application/json",
-          ...(correlationId ? { "x-request-id": correlationId } : {}),
-        },
-        body: req.method === "GET" || body === undefined ? undefined : JSON.stringify(body),
-      });
-      return await res.json();
-    } catch (err) {
-      this.logger.error(`relay failed -> ${url}: ${String(err)}`);
-      throw new HttpException(`Upstream ${service} unreachable`, HttpStatus.BAD_GATEWAY);
+
+    response.status(result.status);
+    if (result.body.length > 0) {
+      response.send(result.body);
+    } else {
+      response.end();
     }
   }
 }

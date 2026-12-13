@@ -5,10 +5,11 @@ import { PublisherModule } from "./messaging/publisher/publisher.module";
 import { ConsumerModule } from "./messaging/consumer/consumer.module";
 import { RabbitMQService } from "./messaging/rabbitmq.service";
 import { RabbitModule } from "./messaging/rabbit.module";
+import { WalkthroughModule } from "./modules/walkthrough/walkthrough.module";
 
 const rabbitService = new RabbitMQService(config.rabbitUrl, "conficircle.content-service", config.logLevel);
 
 @Module({
-  imports: [HealthModule, PublisherModule, ConsumerModule, RabbitModule.forRoot(rabbitService)],
+  imports: [HealthModule, WalkthroughModule, PublisherModule, ConsumerModule, RabbitModule.forRoot(rabbitService)],
 })
 export class AppModule {}
