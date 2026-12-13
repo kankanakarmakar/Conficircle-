@@ -1,11 +1,9 @@
 // ==========================================================================
 // DRAFT SCHEMA — NOT APPROVED FOR PRODUCTION MIGRATIONS (Phase 5)
 //
-// The original ConfCircle DBML schema was not present in the repository
-// (see backend/docs/decisions/0001-sourcing-models.md). These models are
-// a minimal draft derived from the progress service's stated
-// responsibilities. userId/videoId/topicId are plain UUID references
-// (no cross-service FKs — other services own those entities).
+// Prepared against the supplied level-wise DBML and still a draft.
+// userId/videoId/topicId and walkthrough content IDs remain scalar
+// references; identity- and content-service own those entities.
 // ==========================================================================
 
 generator client {
@@ -67,6 +65,72 @@ model DailyStat {
 
   @@unique([userId, date])
   @@index([userId, date])
+}
+
+model UserWalkthrough {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  level4ProblemId    String    @map("level_4_problem_id") @db.Uuid
+  level4ProblemGoalId String?  @map("level_4_problem_goal_id") @db.Uuid
+  status             String    @default("IN_PROGRESS") @db.VarChar(30)
+  currentStage       String    @default("INTRODUCTION") @map("current_stage") @db.VarChar(40)
+  startedAt          DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  completedAt        DateTime? @map("completed_at") @db.Timestamptz(6)
+  updatedAt          DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  questionAttempts UserQuestionAttempt[]
+  actionPlan       UserActionPlan?
+  stageProgress    UserWalkthroughStageProgress[]
+
+  @@index([userId, startedAt])
+  @@index([level4ProblemId])
+  @@map("user_walkthroughs")
+}
+
+model UserQuestionAttempt {
+  id                    String    @id @default(uuid()) @db.Uuid
+  userWalkthroughId     String    @map("user_walkthrough_id") @db.Uuid
+  level4GoalQuestionId  String    @map("level_4_goal_question_id") @db.Uuid
+  selectedOptionId      String?   @map("selected_option_id") @db.Uuid
+  isCorrect             Boolean?  @map("is_correct")
+  attemptedAt           DateTime  @default(now()) @map("attempted_at") @db.Timestamptz(6)
+
+  walkthrough UserWalkthrough @relation(fields: [userWalkthroughId], references: [id])
+
+  @@unique([userWalkthroughId, level4GoalQuestionId])
+  @@map("user_question_attempts")
+}
+
+model UserActionPlan {
+  id                  String    @id @default(uuid()) @db.Uuid
+  userWalkthroughId   String    @unique @map("user_walkthrough_id") @db.Uuid
+  actionPlanTemplateId String   @map("action_plan_template_id") @db.Uuid
+  userAction          String    @map("user_action")
+  successCriterion    String?   @map("success_criterion")
+  targetDate          DateTime? @map("target_date") @db.Date
+  reminderAt          DateTime? @map("reminder_at") @db.Timestamptz(6)
+  status              String    @default("DRAFT") @db.VarChar(30)
+  taskSaved           Boolean   @default(false) @map("task_saved")
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  walkthrough UserWalkthrough @relation(fields: [userWalkthroughId], references: [id])
+
+  @@map("user_action_plans")
+}
+
+model UserWalkthroughStageProgress {
+  id              String    @id @default(uuid()) @db.Uuid
+  userWalkthroughId String  @map("user_walkthrough_id") @db.Uuid
+  stageCode       String    @map("stage_code") @db.VarChar(40)
+  isCompleted     Boolean   @default(false) @map("is_completed")
+  completedAt     DateTime? @map("completed_at") @db.Timestamptz(6)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  walkthrough UserWalkthrough @relation(fields: [userWalkthroughId], references: [id])
+
+  @@unique([userWalkthroughId, stageCode])
+  @@map("user_walkthrough_stage_progress")
 }
 
 // Transactional outbox (Phase 6) — events tied to DB writes are recorded

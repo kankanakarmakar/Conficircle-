@@ -1,0 +1,90 @@
+[
+  {
+    "Problem ID": "P001",
+    "Goal Slot": "1",
+    "Goal Option": "I want to feel calm enough to listen, think clearly, and respond during the meeting.",
+    "Goal ID": "P001-G01",
+    "Goal Focus": "Feel calm and focused",
+    "Default Goal": true,
+    "Level 4–Goal ID": "L4G-P001-01",
+    "Level 3 ID": "L3-001",
+    "Goal Is Active": true
+  },
+  {
+    "Problem ID": "P002",
+    "Goal Slot": "1",
+    "Goal Option": "I want to come across as confident when I present to senior clients or the leadership team.",
+    "Goal ID": "P002-G01",
+    "Goal Focus": "Make a confident impression",
+    "Default Goal": false,
+    "Level 4–Goal ID": "L4G-P002-01",
+    "Level 3 ID": "L3-001",
+    "Goal Is Active": true
+  },
+  {
+    "Problem ID": "P002",
+    "Goal Slot": "2",
+    "Goal Option": "I’m comfortable presenting on some topics. I want to feel more confident when I present on topics that currently make me nervous.",
+    "Goal ID": "P002-G02",
+    "Goal Focus": "Feel comfortable presenting on a wider range of topics",
+    "Default Goal": true,
+    "Level 4–Goal ID": "L4G-P002-02",
+    "Level 3 ID": "L3-001",
+    "Goal Is Active": true
+  },
+  {
+    "Problem ID": "P002",
+    "Goal Slot": "3",
+    "Goal Option": "I want to become a highly skilled presenter because it will help me grow in my career.",
+    "Goal ID": "P002-G03",
+    "Goal Focus": "Develop presentation skills for career growth",
+    "Default Goal": false,
+    "Level 4–Goal ID": "L4G-P002-03",
+    "Level 3 ID": "L3-001",
+    "Goal Is Active": true
+  },
+  {
+    "Problem ID": "P003",
+    "Goal Slot": "1",
+    "Goal Option": "I’m already handling responsibilities that go beyond my current role. I want my title and level to reflect the work I’m doing.",
+    "Goal ID": "P003-G01",
+    "Goal Focus": "Get recognised for work already being done",
+    "Default Goal": true,
+    "Level 4–Goal ID": "L4G-P003-01",
+    "Level 3 ID": "L3-002",
+    "Goal Is Active": true
+  },
+  {
+    "Problem ID": "P003",
+    "Goal Slot": "2",
+    "Goal Option": "I want more authority to make decisions about the work I’m responsible for.",
+    "Goal ID": "P003-G02",
+    "Goal Focus": "Have more say in decisions",
+    "Default Goal": false,
+    "Level 4–Goal ID": "L4G-P003-02",
+    "Level 3 ID": "L3-002",
+    "Goal Is Active": true
+  },
+  {
+    "Problem ID": "P003",
+    "Goal Slot": "3",
+    "Goal Option": "I want my work to influence priorities and improve outcomes beyond my immediate team.",
+    "Goal ID": "P003-G03",
+    "Goal Focus": "Make a wider impact",
+    "Default Goal": false,
+    "Level 4–Goal ID": "L4G-P003-03",
+    "Level 3 ID": "L3-002",
+    "Goal Is Active": true
+  },
+  {
+    "Problem ID": "P004",
+    "Goal Slot": "1",
+    "Goal Option": "I want a rating that puts me in a better position for a pay increase or performance bonus.",
+    "Goal ID": "P004-G01",
+    "Goal Focus": "Improve my compensation",
+    "Default Goal": true,
+    "Level 4–Goal ID": "L4G-P004-01",
+    "Level 3 ID": "L3-002",
+    "Goal Is Active": true
+  }
+]

@@ -1,0 +1,98 @@
+[
+  {
+    "Problem ID": "P001",
+    "Goal ID": "P001-G01",
+    "Level 4–Goal ID": "L4G-P001-01",
+    "Action Plan Template ID": "APT-P001-01",
+    "Task and Reminder Image Resource ID": "IMG-P001-AP-TASK",
+    "Custom Onscreen Message": "Save this next step as a personal task if you’d like to follow up on your client meeting preparation.",
+    "Task Saved Without Reminder Message": "Your task is saved.",
+    "Task Saved With Reminder Message": "Your task and reminder are saved.",
+    "Task and Reminder Image Brief": "Personal task card showing an optional reminder control.",
+    "Completion Condition · Developer Reference": "Save as a task requires sign-in. Complete after a successful save or when the user chooses Finish without saving. Return to the problem introduction with all progress dots filled. Play the completion cue if sound is enabled. Back leaves the walkthrough in progress."
+  },
+  {
+    "Problem ID": "P002",
+    "Goal ID": "P002-G01",
+    "Level 4–Goal ID": "L4G-P002-01",
+    "Action Plan Template ID": "APT-P002-01",
+    "Task and Reminder Image Resource ID": "IMG-P002-AP-TASK",
+    "Custom Onscreen Message": "Save your opening rehearsal as a task if you’d like to come back to it before the presentation.",
+    "Task Saved Without Reminder Message": "Your opening rehearsal task is saved.",
+    "Task Saved With Reminder Message": "Your opening rehearsal task and reminder are saved.",
+    "Task and Reminder Image Brief": "A personal task card with an optional reminder control. Reuse across all three goals.",
+    "Completion Condition · Developer Reference": "Save as a task requires sign-in. Complete after a successful save or when the user chooses Finish without saving. Return to the problem introduction with all progress dots filled. Play the completion cue if sound is enabled. Back leaves the walkthrough in progress."
+  },
+  {
+    "Problem ID": "P002",
+    "Goal ID": "P002-G02",
+    "Level 4–Goal ID": "L4G-P002-02",
+    "Action Plan Template ID": "APT-P002-02",
+    "Task and Reminder Image Resource ID": "IMG-P002-AP-TASK",
+    "Custom Onscreen Message": "Save your topic practice as a task and add a reminder if you’d like a prompt before the rehearsal.",
+    "Task Saved Without Reminder Message": "Your topic practice task is saved.",
+    "Task Saved With Reminder Message": "Your topic practice task and reminder are saved.",
+    "Task and Reminder Image Brief": "A personal task card with an optional reminder control. Reuse across all three goals.",
+    "Completion Condition · Developer Reference": "Save as a task requires sign-in. Complete after a successful save or when the user chooses Finish without saving. Return to the problem introduction with all progress dots filled. Play the completion cue if sound is enabled. Back leaves the walkthrough in progress."
+  },
+  {
+    "Problem ID": "P002",
+    "Goal ID": "P002-G03",
+    "Level 4–Goal ID": "L4G-P002-03",
+    "Action Plan Template ID": "APT-P002-03",
+    "Task and Reminder Image Resource ID": "IMG-P002-AP-TASK",
+    "Custom Onscreen Message": "Save your next presentation practice as a task if you’d like to track it alongside your other actions.",
+    "Task Saved Without Reminder Message": "Your presentation practice task is saved.",
+    "Task Saved With Reminder Message": "Your presentation practice task and reminder are saved.",
+    "Task and Reminder Image Brief": "A personal task card with an optional reminder control. Reuse across all three goals.",
+    "Completion Condition · Developer Reference": "Save as a task requires sign-in. Complete after a successful save or when the user chooses Finish without saving. Return to the problem introduction with all progress dots filled. Play the completion cue if sound is enabled. Back leaves the walkthrough in progress."
+  },
+  {
+    "Problem ID": "P003",
+    "Goal ID": "P003-G01",
+    "Level 4–Goal ID": "L4G-P003-01",
+    "Action Plan Template ID": "APT-P003-01",
+    "Task and Reminder Image Resource ID": "IMG-P003-AP-TASK",
+    "Custom Onscreen Message": "Save this next step as a personal task if you’d like to follow up on your promotion evidence.",
+    "Task Saved Without Reminder Message": "Your task is saved.",
+    "Task Saved With Reminder Message": "Your task and reminder are saved.",
+    "Task and Reminder Image Brief": "Personal task card showing an optional reminder control.",
+    "Completion Condition · Developer Reference": "Save as a task requires sign-in. Complete after a successful save or when the user chooses Finish without saving. Return to the problem introduction with all progress dots filled. Play the completion cue if sound is enabled. Back leaves the walkthrough in progress."
+  },
+  {
+    "Problem ID": "P003",
+    "Goal ID": "P003-G02",
+    "Level 4–Goal ID": "L4G-P003-02",
+    "Action Plan Template ID": "APT-P003-02",
+    "Task and Reminder Image Resource ID": "IMG-P003-AP-TASK",
+    "Custom Onscreen Message": "Save this next step as a personal task if you’d like to follow up on your decision authority.",
+    "Task Saved Without Reminder Message": "Your task is saved.",
+    "Task Saved With Reminder Message": "Your task and reminder are saved.",
+    "Task and Reminder Image Brief": "Personal task card showing an optional reminder control.",
+    "Completion Condition · Developer Reference": "Save as a task requires sign-in. Complete after a successful save or when the user chooses Finish without saving. Return to the problem introduction with all progress dots filled. Play the completion cue if sound is enabled. Back leaves the walkthrough in progress."
+  },
+  {
+    "Problem ID": "P003",
+    "Goal ID": "P003-G03",
+    "Level 4–Goal ID": "L4G-P003-03",
+    "Action Plan Template ID": "APT-P003-03",
+    "Task and Reminder Image Resource ID": "IMG-P003-AP-TASK",
+    "Custom Onscreen Message": "Save this next step as a personal task if you’d like to follow up on your cross-team pilot.",
+    "Task Saved Without Reminder Message": "Your task is saved.",
+    "Task Saved With Reminder Message": "Your task and reminder are saved.",
+    "Task and Reminder Image Brief": "Personal task card showing an optional reminder control.",
+    "Completion Condition · Developer Reference": "Save as a task requires sign-in. Complete after a successful save or when the user chooses Finish without saving. Return to the problem introduction with all progress dots filled. Play the completion cue if sound is enabled. Back leaves the walkthrough in progress."
+  },
+  {
+    "Problem ID": "P004",
+    "Goal ID": "P004-G01",
+    "Level 4–Goal ID": "L4G-P004-01",
+    "Action Plan Template ID": "APT-P004-01",
+    "Task and Reminder Image Resource ID": "IMG-P004-AP-TASK",
+    "Custom Onscreen Message": "Save this next step as a personal task if you’d like to follow up on your appraisal preparation.",
+    "Task Saved Without Reminder Message": "Your task is saved.",
+    "Task Saved With Reminder Message": "Your task and reminder are saved.",
+    "Task and Reminder Image Brief": "Personal task card showing an optional reminder control.",
+    "Completion Condition · Developer Reference": "Save as a task requires sign-in. Complete after a successful save or when the user chooses Finish without saving. Return to the problem introduction with all progress dots filled. Play the completion cue if sound is enabled. Back leaves the walkthrough in progress."
+  }
+]
