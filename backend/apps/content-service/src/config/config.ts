@@ -7,6 +7,7 @@ export interface AppConfig {
   nodeEnv: string;
   port: number;
   logLevel: string;
+  dataSource: "mock" | "database";
   databaseUrl?: string;
   rabbitUrl: string;
   redisUrl: string;
@@ -21,10 +22,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (!["development", "test", "production"].includes(nodeEnv)) {
     throw new Error(`Invalid NODE_ENV: ${nodeEnv}`);
   }
+  const dataSource = (env.DATA_SOURCE ?? "mock").toLowerCase();
+  if (dataSource !== "mock" && dataSource !== "database") {
+    throw new Error("DATA_SOURCE must be 'mock' or 'database'");
+  }
   return {
     nodeEnv,
     port,
     logLevel: env.LOG_LEVEL ?? "info",
+    dataSource,
     databaseUrl: env.DATABASE_URL,
     rabbitUrl: env.RABBITMQ_URL ?? "",
     redisUrl: env.REDIS_URL ?? "",

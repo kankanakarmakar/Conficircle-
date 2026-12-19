@@ -6,18 +6,19 @@
 - Swagger: `http://localhost:3000/docs`.
 - Every response carries `x-request-id`; include it in bug reports.
 
-## Planned route prefixes
+## API Gateway routes
 
 | Prefix | Service | Purpose |
 | --- | --- | --- |
-| `/identity/**` | identity | registration, login, logout, guest sessions, conversion |
-| `/content/**` | content | topics, questions, quick tips, videos, resources |
-| `/assessment/**` | assessment | assessments, attempts, responses (server scoring only) |
-| `/progress/**` | progress | activity history, video progress, dashboard reports |
+| `/api/v1/auth/**`, `/api/v1/users/**`, `/api/v1/guest/**` | identity | registration, login, guest sessions, conversion |
+| `/api/v1/topics/**`, `/questions/**`, `/resources/**`, `/life-areas/**`, `/need-dimensions/**`, `/problem-areas/**`, `/problems/**`, `/goals/**`, `/problem-goals/**`, `/action-plans/**`, `/quicktips/**` | content | existing content plus the mock problem walkthrough |
+| `/api/v1/assessments/**` | assessment | assessments, attempts, responses (server scoring only) |
+| `/api/v1/progress/**`, `/api/v1/dashboard/**` | progress | activity history, video progress, dashboard reports |
 
-While dedicated controllers are not yet wired, the gateway exposes a
-development relay: `POST /<service>/<path>` forwards JSON bodies to the
-upstream service (see `GET /routes`). Do not rely on it in production.
+The API Gateway proxies each listed domain to its owning service. The
+problem-walkthrough routes currently serve read-only workbook mock data;
+see [problem-walkthrough.md](./problem-walkthrough.md) for endpoint details
+and data limitations.
 
 ## Auth (to be implemented)
 

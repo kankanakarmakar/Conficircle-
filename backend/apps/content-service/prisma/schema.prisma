@@ -1,11 +1,6 @@
 // ==========================================================================
-// DRAFT SCHEMA — NOT APPROVED FOR PRODUCTION MIGRATIONS (Phase 5)
-//
-// The original ConfCircle DBML schema was not present in the repository
-// (see backend/docs/decisions/0001-sourcing-models.md). These models are
-// a minimal draft derived from the content service's stated
-// responsibilities. They MUST be reconciled with the approved data model
-// before running `prisma migrate`.
+// Prepared against the supplied level-wise DBML. Existing legacy models
+// remain in place; do not generate or run migrations as part of the demo.
 // ==========================================================================
 
 generator client {
@@ -37,6 +32,7 @@ model Topic {
   quickTips         QuickTip[]
   videoResources    VideoResource[]
   learningResources LearningResource[]
+  resources         Resource[]
 
   @@index([isPublished, orderIndex])
   @@index([difficultyLevel])
@@ -54,6 +50,7 @@ model Question {
 
   topic   Topic            @relation(fields: [topicId], references: [id], onDelete: Cascade)
   options QuestionOption[]
+  videos  Video[]
 
   @@index([topicId, orderIndex])
   @@index([difficultyLevel])
@@ -134,4 +131,375 @@ model OutboxEvent {
   createdAt    DateTime  @default(now())
 
   @@index([processedAt])
+}
+
+model Level1LifeArea {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode String   @unique @map("external_code") @db.VarChar(30)
+  name         String   @db.VarChar(150)
+  description  String?
+  displayOrder Int      @default(1) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  needDimensions Level2NeedDimension[]
+
+  @@map("level_1_life_areas")
+}
+
+model Level2NeedDimension {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode String   @unique @map("external_code") @db.VarChar(30)
+  level1Id     String   @map("level_1_id") @db.Uuid
+  name         String   @db.VarChar(150)
+  description  String?
+  displayOrder Int      @default(1) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lifeArea     Level1LifeArea       @relation(fields: [level1Id], references: [id])
+  problemAreas Level3ProblemArea[]
+
+  @@index([level1Id, displayOrder])
+  @@map("level_2_need_dimensions")
+}
+
+model Level3ProblemArea {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode   String   @unique @map("external_code") @db.VarChar(30)
+  level2Id       String   @map("level_2_id") @db.Uuid
+  name           String   @db.VarChar(200)
+  description    String?
+  displayOrder   Int      @default(1) @map("display_order")
+  isActive       Boolean  @default(true) @map("is_active")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  needDimension Level2NeedDimension @relation(fields: [level2Id], references: [id])
+  problems      Level4Problem[]
+
+  @@index([level2Id, displayOrder])
+  @@map("level_3_problem_areas")
+}
+
+model Level4Problem {
+  id                      String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode            String   @unique @map("external_code") @db.VarChar(30)
+  level3Id                String   @map("level_3_id") @db.Uuid
+  title                   String   @db.VarChar(250)
+  problemStatement        String   @map("problem_statement")
+  introduction            String?
+  keyTakeaway             String?  @map("key_takeaway")
+  illustrationResourceCode String? @map("illustration_resource_code") @db.VarChar(50)
+  goalSelectionRequired   Boolean  @default(false) @map("goal_selection_required")
+  displayOrder            Int      @default(1) @map("display_order")
+  isActive                Boolean  @default(true) @map("is_active")
+  createdAt               DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt               DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  problemArea Level3ProblemArea   @relation(fields: [level3Id], references: [id])
+  goals       Level4ProblemGoal[]
+
+  @@index([level3Id, displayOrder])
+  @@index([isActive])
+  @@map("level_4_problems")
+}
+
+model Goal {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode  String   @unique @map("external_code") @db.VarChar(30)
+  goalStatement String   @map("goal_statement")
+  goalFocus     String   @map("goal_focus") @db.VarChar(250)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  problemGoals Level4ProblemGoal[]
+
+  @@map("goals")
+}
+
+model Level4ProblemGoal {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode      String   @unique @map("external_code") @db.VarChar(40)
+  level4ProblemId   String   @map("level_4_problem_id") @db.Uuid
+  goalId            String   @map("goal_id") @db.Uuid
+  goalSlot          Int      @map("goal_slot")
+  isDefault         Boolean  @default(false) @map("is_default")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  problem       Level4Problem         @relation(fields: [level4ProblemId], references: [id])
+  goal          Goal                  @relation(fields: [goalId], references: [id])
+  questions     Level4GoalQuestion[]
+  resources     Level4GoalResource[]
+  actionPlan    ActionPlanTemplate?
+
+  @@unique([level4ProblemId, goalSlot])
+  @@unique([level4ProblemId, goalId])
+  @@index([goalId])
+  @@map("level_4_problem_goals")
+}
+
+model ScenarioQuestion {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode      String   @unique @map("external_code") @db.VarChar(40)
+  questionText      String   @map("question_text")
+  bestOptionKey     String   @map("best_option_key") @db.VarChar(1)
+  rightAnswerMessage String? @map("right_answer_message")
+  wrongAnswerMessage String? @map("wrong_answer_message")
+  keyTakeaway       String?  @map("key_takeaway")
+  fixedOptionOrder  Boolean  @default(false) @map("fixed_option_order")
+  isActive          Boolean  @default(true) @map("is_active")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  options     ScenarioQuestionOption[]
+  goalMappings Level4GoalQuestion[]
+
+  @@map("scenario_questions")
+}
+
+model ScenarioQuestionOption {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scenarioQuestionId String  @map("scenario_question_id") @db.Uuid
+  optionKey         String   @map("option_key") @db.VarChar(1)
+  optionText        String   @map("option_text")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  question ScenarioQuestion @relation(fields: [scenarioQuestionId], references: [id])
+
+  @@unique([scenarioQuestionId, optionKey])
+  @@map("scenario_question_options")
+}
+
+model Level4GoalQuestion {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode        String   @unique @map("external_code") @db.VarChar(50)
+  level4ProblemGoalId String   @map("level_4_problem_goal_id") @db.Uuid
+  scenarioQuestionId  String   @map("scenario_question_id") @db.Uuid
+  displayOrder        Int      @default(1) @map("display_order")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  problemGoal Level4ProblemGoal @relation(fields: [level4ProblemGoalId], references: [id])
+  question    ScenarioQuestion @relation(fields: [scenarioQuestionId], references: [id])
+
+  @@index([level4ProblemGoalId, displayOrder])
+  @@unique([level4ProblemGoalId, scenarioQuestionId])
+  @@map("level_4_goal_questions")
+}
+
+model ResourceType {
+  id        Int      @id @db.SmallInt
+  code      String   @unique @db.VarChar(50)
+  name      String   @db.VarChar(100)
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  resources Resource[]
+
+  @@map("resource_types")
+}
+
+model Resource {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode   String?  @unique @map("external_code") @db.VarChar(50)
+  topicId        String?  @map("topic_id") @db.Uuid
+  title          String   @db.VarChar(200)
+  description    String?
+  resourceTypeId Int      @map("resource_type_id") @db.SmallInt
+  status         Int      @default(0) @db.SmallInt
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  topic                     Topic?                   @relation(fields: [topicId], references: [id])
+  resourceType              ResourceType              @relation(fields: [resourceTypeId], references: [id])
+  video                     Video?
+  tool                      Tool?
+  article                   Article?
+  quote                     Quote?
+  story                     Story?
+  doYouKnow                 DoYouKnow?
+  practicalAdvice           PracticalAdvice?
+  oneSmallStep              OneSmallStep?
+  goalMappings              Level4GoalResource[]
+  thumbnailVideos           Video[]                   @relation("VideoThumbnail")
+  actionPlanBeforeImages    ActionPlanTemplate[]      @relation("ActionPlanBeforeImage")
+  actionPlanAfterImages     ActionPlanTemplate[]      @relation("ActionPlanAfterImage")
+  actionPlanReviewImages    ActionPlanTemplate[]      @relation("ActionPlanReviewImage")
+  actionPlanReminderImages  ActionPlanTemplate[]      @relation("ActionPlanReminderImage")
+
+  @@index([topicId])
+  @@index([resourceTypeId])
+  @@index([status])
+  @@map("resources")
+}
+
+model Video {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode        String?  @unique @map("external_code") @db.VarChar(40)
+  resourceId          String   @unique @map("resource_id") @db.Uuid
+  questionId          String?  @map("question_id") @db.Uuid
+  videoUrl            String?  @map("video_url") @db.VarChar(1000)
+  duration            Int?
+  thumbnailResourceId String?  @map("thumbnail_resource_id") @db.Uuid
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resource          Resource  @relation(fields: [resourceId], references: [id])
+  question          Question? @relation(fields: [questionId], references: [id])
+  thumbnailResource Resource? @relation("VideoThumbnail", fields: [thumbnailResourceId], references: [id])
+
+  @@index([questionId])
+  @@index([thumbnailResourceId])
+  @@map("videos")
+}
+
+model Tool {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode    String?  @unique @map("external_code") @db.VarChar(40)
+  resourceId      String   @unique @map("resource_id") @db.Uuid
+  instructions    String?
+  fileUrl         String?  @map("file_url") @db.VarChar(1000)
+  expectedOutcome String?  @map("expected_outcome")
+  toolConfig      Json?    @map("tool_config") @db.JsonB
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("tools")
+}
+
+model Article {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId  String    @unique @map("resource_id") @db.Uuid
+  articleUrl  String?   @map("article_url") @db.VarChar(1000)
+  content     String?
+  author      String?   @db.VarChar(200)
+  source      String?   @db.VarChar(300)
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(6)
+  readingTime Int?      @map("reading_time")
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("articles")
+}
+
+model Quote {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId String  @unique @map("resource_id") @db.Uuid
+  quoteText String   @map("quote_text")
+  author    String?  @db.VarChar(200)
+  source    String?  @db.VarChar(300)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("quotes")
+}
+
+model Story {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId    String   @unique @map("resource_id") @db.Uuid
+  content       String
+  author        String?  @db.VarChar(200)
+  coverImageUrl String?  @map("cover_image_url") @db.VarChar(1000)
+  readingTime  Int?     @map("reading_time")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("stories")
+}
+
+model DoYouKnow {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId String   @unique @map("resource_id") @db.Uuid
+  content    String
+  source     String?  @db.VarChar(300)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("do_you_know")
+}
+
+model PracticalAdvice {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId String   @unique @map("resource_id") @db.Uuid
+  content    String
+  author     String?  @db.VarChar(200)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("practical_advice")
+}
+
+model OneSmallStep {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resourceId String   @unique @map("resource_id") @db.Uuid
+  stepText   String   @map("step_text")
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  resource Resource @relation(fields: [resourceId], references: [id])
+
+  @@map("one_small_steps")
+}
+
+model Level4GoalResource {
+  id                  String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode        String?  @unique @map("external_code") @db.VarChar(50)
+  level4ProblemGoalId String   @map("level_4_problem_goal_id") @db.Uuid
+  resourceId          String   @map("resource_id") @db.Uuid
+  displayOrder        Int      @default(1) @map("display_order")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  problemGoal Level4ProblemGoal @relation(fields: [level4ProblemGoalId], references: [id])
+  resource    Resource         @relation(fields: [resourceId], references: [id])
+
+  @@index([level4ProblemGoalId, displayOrder])
+  @@unique([level4ProblemGoalId, resourceId])
+  @@index([resourceId])
+  @@map("level_4_goal_resources")
+}
+
+model ActionPlanTemplate {
+  id                               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  externalCode                     String   @unique @map("external_code") @db.VarChar(40)
+  level4ProblemGoalId              String   @unique @map("level_4_problem_goal_id") @db.Uuid
+  suggestedAction                  String   @map("suggested_action")
+  suggestedTimeframeText           String?  @map("suggested_timeframe_text")
+  achievementValidationExample     String?  @map("achievement_validation_example")
+  beforeActionImageResourceId      String?  @map("before_action_image_resource_id") @db.Uuid
+  afterActionImageResourceId       String?  @map("after_action_image_resource_id") @db.Uuid
+  motivationalMessage              String?  @map("motivational_message")
+  reviewImageResourceId            String?  @map("review_image_resource_id") @db.Uuid
+  taskReminderImageResourceId      String?  @map("task_reminder_image_resource_id") @db.Uuid
+  customOnscreenMessage            String?  @map("custom_onscreen_message")
+  taskSavedWithoutReminderMessage  String?  @map("task_saved_without_reminder_message") @db.VarChar(500)
+  taskSavedWithReminderMessage     String?  @map("task_saved_with_reminder_message") @db.VarChar(500)
+  createdAt                        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                        DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  problemGoal       Level4ProblemGoal @relation(fields: [level4ProblemGoalId], references: [id])
+  beforeImage       Resource?         @relation("ActionPlanBeforeImage", fields: [beforeActionImageResourceId], references: [id])
+  afterImage        Resource?         @relation("ActionPlanAfterImage", fields: [afterActionImageResourceId], references: [id])
+  reviewImage       Resource?         @relation("ActionPlanReviewImage", fields: [reviewImageResourceId], references: [id])
+  taskReminderImage Resource?         @relation("ActionPlanReminderImage", fields: [taskReminderImageResourceId], references: [id])
+
+  @@map("action_plan_templates")
 }
