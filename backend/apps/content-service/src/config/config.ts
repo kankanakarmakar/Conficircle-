@@ -31,7 +31,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port,
     logLevel: env.LOG_LEVEL ?? "info",
     dataSource,
-    databaseUrl: env.DATABASE_URL,
+    databaseUrl: env.CONTENT_DATABASE_URL ?? env.DATABASE_URL,
     rabbitUrl: env.RABBITMQ_URL ?? "",
     redisUrl: env.REDIS_URL ?? "",
   };
