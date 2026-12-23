@@ -1,32 +1,10 @@
 import {
   BadRequestException,
+  Inject,
   Injectable,
   NotFoundException,
   OnModuleInit,
 } from "@nestjs/common";
-import { config } from "../../config/config";
-import {
-  activeGoalQuestions,
-  activeGoalResources,
-  activeLifeAreas,
-  activeNeedDimensions,
-  activeProblemAreas,
-  activeProblemGoals,
-  activeProblems,
-  activeQuestions,
-  activeResources,
-  actionPlans,
-  goalQuestions,
-  goalResources,
-  goals,
-  lifeAreas,
-  needDimensions,
-  problemAreas,
-  problemGoals,
-  problems,
-  resources,
-  scenarioQuestions,
-} from "../../mock-data/walkthrough-data";
 import type {
   ActionPlanRecord,
   ApiEnvelope,
@@ -34,12 +12,17 @@ import type {
   LifeAreaRecord,
   NeedDimensionRecord,
   ProblemAreaRecord,
-  ProblemGoalRecord,
-  ProblemGoalResourceRecord,
   ProblemRecord,
   PublicQuestionRecord,
   ResourceRecord,
 } from "../../mock-data/walkthrough.types";
+import {
+  WALKTHROUGH_REPOSITORY,
+  type ProblemGoalResourceWithResource,
+  type ProblemGoalWithGoal,
+  type ProblemGoalWithSlot,
+  type WalkthroughRepository,
+} from "./walkthrough.repository";
 
 const RESOURCE_TYPES = new Set(["VIDEO", "TOOL", "THUMBNAIL", "IMAGE"]);
 
@@ -53,252 +36,154 @@ function item<T>(data: T): ApiEnvelope<T> {
 
 @Injectable()
 export class WalkthroughService implements OnModuleInit {
-  onModuleInit(): void {
-    if (config.dataSource !== "mock") {
-      throw new Error(
-        "DATA_SOURCE=database is not supported by the walkthrough API yet; use DATA_SOURCE=mock.",
-      );
+  constructor(
+    @Inject(WALKTHROUGH_REPOSITORY)
+    private readonly repo: WalkthroughRepository,
+  ) {}
+
+  async onModuleInit(): Promise<void> {
+    if (this.repo.initialize) {
+      await this.repo.initialize();
     }
-    this.validateReferences();
   }
 
-  getLifeAreas(): ApiEnvelope<LifeAreaRecord[]> {
-    return collection(activeLifeAreas);
+  async getLifeAreas(): Promise<ApiEnvelope<LifeAreaRecord[]>> {
+    return collection(await this.repo.getLifeAreas());
   }
 
-  getLifeArea(id: string): ApiEnvelope<LifeAreaRecord> {
-    return item(this.findOrNotFound(activeLifeAreas, id, "Life area"));
+  async getLifeArea(id: string): Promise<ApiEnvelope<LifeAreaRecord>> {
+    return item(this.requireFound(await this.repo.getLifeArea(id), "Life area", id));
   }
 
-  getNeedDimensions(lifeAreaId: string): ApiEnvelope<NeedDimensionRecord[]> {
-    this.findOrNotFound(activeLifeAreas, lifeAreaId, "Life area");
-    return collection(
-      activeNeedDimensions.filter((record) => record.lifeAreaId === lifeAreaId),
+  async getNeedDimensions(
+    lifeAreaId: string,
+  ): Promise<ApiEnvelope<NeedDimensionRecord[]>> {
+    this.requireFound(await this.repo.getLifeArea(lifeAreaId), "Life area", lifeAreaId);
+    return collection(await this.repo.getNeedDimensions(lifeAreaId));
+  }
+
+  async getNeedDimension(id: string): Promise<ApiEnvelope<NeedDimensionRecord>> {
+    return item(
+      this.requireFound(await this.repo.getNeedDimension(id), "Need dimension", id),
     );
   }
 
-  getNeedDimension(id: string): ApiEnvelope<NeedDimensionRecord> {
-    return item(this.findOrNotFound(activeNeedDimensions, id, "Need dimension"));
+  async getProblemAreas(
+    needDimensionId: string,
+  ): Promise<ApiEnvelope<ProblemAreaRecord[]>> {
+    this.requireFound(
+      await this.repo.getNeedDimension(needDimensionId),
+      "Need dimension",
+      needDimensionId,
+    );
+    return collection(await this.repo.getProblemAreas(needDimensionId));
   }
 
-  getProblemAreas(needDimensionId: string): ApiEnvelope<ProblemAreaRecord[]> {
-    this.findOrNotFound(activeNeedDimensions, needDimensionId, "Need dimension");
-    return collection(
-      activeProblemAreas.filter((record) => record.needDimensionId === needDimensionId),
+  async getProblemArea(id: string): Promise<ApiEnvelope<ProblemAreaRecord>> {
+    return item(
+      this.requireFound(await this.repo.getProblemArea(id), "Problem area", id),
     );
   }
 
-  getProblemArea(id: string): ApiEnvelope<ProblemAreaRecord> {
-    return item(this.findOrNotFound(activeProblemAreas, id, "Problem area"));
+  async getProblems(problemAreaId: string): Promise<ApiEnvelope<ProblemRecord[]>> {
+    this.requireFound(
+      await this.repo.getProblemArea(problemAreaId),
+      "Problem area",
+      problemAreaId,
+    );
+    return collection(await this.repo.getProblems(problemAreaId));
   }
 
-  getProblems(problemAreaId: string): ApiEnvelope<ProblemRecord[]> {
-    this.findOrNotFound(activeProblemAreas, problemAreaId, "Problem area");
-    return collection(
-      activeProblems.filter((record) => record.problemAreaId === problemAreaId),
+  async getProblem(id: string): Promise<ApiEnvelope<ProblemRecord>> {
+    return item(this.requireFound(await this.repo.getProblem(id), "Problem", id));
+  }
+
+  async getGoalsForProblem(
+    problemId: string,
+  ): Promise<ApiEnvelope<ProblemGoalWithSlot[]>> {
+    this.requireFound(await this.repo.getProblem(problemId), "Problem", problemId);
+    return collection(await this.repo.getGoalsForProblem(problemId));
+  }
+
+  async getGoal(id: string): Promise<ApiEnvelope<GoalRecord>> {
+    return item(this.requireFound(await this.repo.getGoal(id), "Goal", id));
+  }
+
+  async getProblemGoal(id: string): Promise<ApiEnvelope<ProblemGoalWithGoal>> {
+    return item(
+      this.requireFound(await this.repo.getProblemGoal(id), "Problem goal", id),
     );
   }
 
-  getProblem(id: string): ApiEnvelope<ProblemRecord> {
-    return item(this.findOrNotFound(activeProblems, id, "Problem"));
-  }
-
-  getGoalsForProblem(problemId: string): ApiEnvelope<Array<GoalRecord & {
-    problemGoalId: string;
-    goalSlot: number;
-    isDefault: boolean;
-  }>> {
-    this.findOrNotFound(activeProblems, problemId, "Problem");
-    const mappings = activeProblemGoals
-      .filter((record) => record.problemId === problemId)
-      .sort((a, b) => a.goalSlot - b.goalSlot);
-    return collection(
-      mappings.map((mapping) => ({
-        ...this.resolveGoal(mapping.goalId),
-        problemGoalId: mapping.id,
-        goalSlot: mapping.goalSlot,
-        isDefault: mapping.isDefault,
-      })),
-    );
-  }
-
-  getGoal(id: string): ApiEnvelope<GoalRecord> {
-    return item(this.findOrNotFound(goals, id, "Goal"));
-  }
-
-  getProblemGoal(id: string): ApiEnvelope<ProblemGoalRecord & { goal: GoalRecord }> {
-    const mapping = this.findOrNotFound(activeProblemGoals, id, "Problem goal");
-    return item({ ...mapping, goal: this.resolveGoal(mapping.goalId) });
-  }
-
-  getQuestionsForProblemGoal(
+  async getQuestionsForProblemGoal(
     problemGoalId: string,
-  ): ApiEnvelope<PublicQuestionRecord[]> {
-    this.findOrNotFound(activeProblemGoals, problemGoalId, "Problem goal");
-    const mappings = activeGoalQuestions
-      .filter((record) => record.problemGoalId === problemGoalId)
-      .sort((a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id));
-    return collection(
-      mappings.map((mapping) => this.publicQuestion(mapping.questionId, mapping.displayOrder)),
+  ): Promise<ApiEnvelope<PublicQuestionRecord[]>> {
+    this.requireFound(
+      await this.repo.getProblemGoal(problemGoalId),
+      "Problem goal",
+      problemGoalId,
+    );
+    return collection(await this.repo.getQuestionsForProblemGoal(problemGoalId));
+  }
+
+  async getQuestion(id: string): Promise<ApiEnvelope<PublicQuestionRecord>> {
+    return item(
+      this.requireFound(await this.repo.getPublicQuestion(id), "Question", id),
     );
   }
 
-  getQuestion(id: string): ApiEnvelope<PublicQuestionRecord> {
-    return item(this.publicQuestion(id));
-  }
-
-  getResources(type?: string): ApiEnvelope<ResourceRecord[]> {
+  async getResources(type?: string): Promise<ApiEnvelope<ResourceRecord[]>> {
     const normalizedType = type?.trim().toUpperCase();
     if (normalizedType && !RESOURCE_TYPES.has(normalizedType)) {
       throw new BadRequestException(
         `Unsupported resource type "${type}". Expected VIDEO, TOOL, THUMBNAIL, or IMAGE.`,
       );
     }
-    return collection(
-      activeResources.filter((record) => !normalizedType || record.type === normalizedType),
+    return collection(await this.repo.getResources(normalizedType || undefined));
+  }
+
+  async getResource(id: string): Promise<ApiEnvelope<ResourceRecord>> {
+    return item(
+      this.requireFound(await this.repo.getResource(id), "Resource", id),
     );
   }
 
-  getResource(id: string): ApiEnvelope<ResourceRecord> {
-    return item(this.findOrNotFound(activeResources, id, "Resource"));
-  }
-
-  getResourcesForProblemGoal(
+  async getResourcesForProblemGoal(
     problemGoalId: string,
-  ): ApiEnvelope<Array<ProblemGoalResourceRecord & { resource: ResourceRecord }>> {
-    this.findOrNotFound(activeProblemGoals, problemGoalId, "Problem goal");
-    const mappings = activeGoalResources
-      .filter((record) => record.problemGoalId === problemGoalId)
-      .sort((a, b) => a.displayOrder - b.displayOrder || a.id.localeCompare(b.id));
-    return collection(
-      mappings
-        .filter((mapping) => activeResources.some((record) => record.id === mapping.resourceId))
-        .map((mapping) => ({
-          ...mapping,
-          resource: this.resolveResource(mapping.resourceId),
-        })),
+  ): Promise<ApiEnvelope<ProblemGoalResourceWithResource[]>> {
+    this.requireFound(
+      await this.repo.getProblemGoal(problemGoalId),
+      "Problem goal",
+      problemGoalId,
     );
+    return collection(await this.repo.getResourcesForProblemGoal(problemGoalId));
   }
 
-  getActionPlan(problemGoalId: string): ApiEnvelope<ActionPlanRecord> {
-    this.findOrNotFound(activeProblemGoals, problemGoalId, "Problem goal");
-    const actionPlan = actionPlans.find((record) => record.problemGoalId === problemGoalId);
+  async getActionPlan(problemGoalId: string): Promise<ApiEnvelope<ActionPlanRecord>> {
+    this.requireFound(
+      await this.repo.getProblemGoal(problemGoalId),
+      "Problem goal",
+      problemGoalId,
+    );
+    const actionPlan = await this.repo.getActionPlanByProblemGoal(problemGoalId);
     if (!actionPlan) {
-      throw new NotFoundException(`Action plan for problem goal ${problemGoalId} not found`);
+      throw new NotFoundException(
+        `Action plan for problem goal ${problemGoalId} not found`,
+      );
     }
     return item(actionPlan);
   }
 
-  getActionPlanById(id: string): ApiEnvelope<ActionPlanRecord> {
-    return item(this.findOrNotFound(actionPlans, id, "Action plan"));
+  async getActionPlanById(id: string): Promise<ApiEnvelope<ActionPlanRecord>> {
+    return item(
+      this.requireFound(await this.repo.getActionPlanById(id), "Action plan", id),
+    );
   }
 
-  private publicQuestion(
-    id: string,
-    displayOrder?: number,
-  ): PublicQuestionRecord {
-    const question = this.findOrNotFound(activeQuestions, id, "Question");
-    return {
-      id: question.id,
-      questionText: question.questionText,
-      ...(displayOrder === undefined ? {} : { displayOrder }),
-      options: question.options.map((option) => ({ ...option })),
-    };
-  }
-
-  private resolveGoal(id: string): GoalRecord {
-    const goal = goals.find((record) => record.id === id);
-    if (!goal) throw new Error(`Walkthrough data references missing goal ${id}`);
-    return goal;
-  }
-
-  private resolveResource(id: string): ResourceRecord {
-    const resource = resources.find((record) => record.id === id);
-    if (!resource) throw new Error(`Walkthrough data references missing resource ${id}`);
-    return resource;
-  }
-
-  private findOrNotFound<T extends { id: string }>(
-    records: T[],
-    id: string,
-    label: string,
-  ): T {
-    const record = records.find((entry) => entry.id === id);
-    if (!record) throw new NotFoundException(`${label} ${id} not found`);
+  private requireFound<T>(record: T | null, label: string, id: string): T {
+    if (!record) {
+      throw new NotFoundException(`${label} ${id} not found`);
+    }
     return record;
-  }
-
-  private validateReferences(): void {
-    const idSet = (records: Array<{ id: string }>) =>
-      new Set(records.map((record) => record.id));
-    const lifeAreaIds = idSet(lifeAreas);
-    const needDimensionIds = idSet(needDimensions);
-    const problemAreaIds = idSet(problemAreas);
-    const problemIds = idSet(problems);
-    const goalIds = idSet(goals);
-    const problemGoalIds = idSet(problemGoals);
-    const questionIds = idSet(scenarioQuestions);
-    const resourceIds = idSet(resources);
-
-    this.ensureReferences(
-      needDimensions.map((record) => record.lifeAreaId),
-      lifeAreaIds,
-      "need dimension → life area",
-    );
-    this.ensureReferences(
-      problemAreas.map((record) => record.needDimensionId),
-      needDimensionIds,
-      "problem area → need dimension",
-    );
-    this.ensureReferences(
-      problems.map((record) => record.problemAreaId),
-      problemAreaIds,
-      "problem → problem area",
-    );
-    this.ensureReferences(problemGoals.map((record) => record.problemId), problemIds, "problem goal → problem");
-    this.ensureReferences(problemGoals.map((record) => record.goalId), goalIds, "problem goal → goal");
-    this.ensureReferences(
-      goalQuestions.map((record) => record.problemGoalId),
-      problemGoalIds,
-      "question mapping → problem goal",
-    );
-    this.ensureReferences(
-      goalQuestions.map((record) => record.questionId),
-      questionIds,
-      "question mapping → question",
-    );
-    this.ensureReferences(
-      goalResources.map((record) => record.problemGoalId),
-      problemGoalIds,
-      "resource mapping → problem goal",
-    );
-    this.ensureReferences(
-      goalResources.map((record) => record.resourceId),
-      resourceIds,
-      "resource mapping → resource",
-    );
-    this.ensureReferences(
-      actionPlans.map((record) => record.problemGoalId),
-      problemGoalIds,
-      "action plan → problem goal",
-    );
-
-    for (const question of scenarioQuestions) {
-      if (!question.options.some((option) => option.key === question.bestOptionKey)) {
-        throw new Error(`Question ${question.id} refers to missing best option ${question.bestOptionKey}`);
-      }
-    }
-  }
-
-  private ensureReferences(
-    references: string[],
-    validIds: Set<string>,
-    relation: string,
-  ): void {
-    for (const reference of references) {
-      if (!validIds.has(reference)) {
-        throw new Error(`Invalid workbook relation ${relation}: ${reference} was not found`);
-      }
-    }
   }
 }

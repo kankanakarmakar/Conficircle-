@@ -70,4 +70,9 @@ describe("API Gateway rate limiting", () => {
     expect(blocked.body.code).toBe("RATE_LIMITED");
     expect(blocked.body.retryAfter ?? blocked.headers["retry-after"]).toBeDefined();
   });
+
+  it("never throttles /health even after the caller exceeds API limits", async () => {
+    await request(app.getHttpServer()).get("/health").expect(200);
+    await request(app.getHttpServer()).get("/health").expect(200);
+  });
 });

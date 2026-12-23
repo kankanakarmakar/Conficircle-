@@ -128,6 +128,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     if (response.headersSent) return;
 
+    const retryAfterHeader = response.getHeader("retry-after");
+    const retryAfter =
+      normalized.statusCode === 429 && retryAfterHeader !== undefined
+        ? Number(retryAfterHeader) || String(retryAfterHeader)
+        : undefined;
+
     response.status(normalized.statusCode).json({
       statusCode: normalized.statusCode,
       message: normalized.message,
@@ -136,6 +142,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       correlationId,
       requestId: correlationId,
       timestamp: new Date().toISOString(),
+      ...(retryAfter !== undefined ? { retryAfter } : {}),
       ...(normalized.details !== undefined ? { details: normalized.details } : {}),
     });
   }

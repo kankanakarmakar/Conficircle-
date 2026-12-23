@@ -343,10 +343,12 @@ model Video {
   externalCode        String?  @unique @map("external_code") @db.VarChar(40)
   resourceId          String   @unique @map("resource_id") @db.Uuid
   questionId          String?  @map("question_id") @db.Uuid
-  videoUrl            String?  @map("video_url") @db.VarChar(1000)
-  duration            Int?
-  thumbnailResourceId String?  @map("thumbnail_resource_id") @db.Uuid
-  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  videoUrl              String?  @map("video_url") @db.VarChar(1000)
+  duration              Int?
+  thumbnailResourceId   String?  @map("thumbnail_resource_id") @db.Uuid
+  thumbnailExternalCode String?  @map("thumbnail_external_code") @db.VarChar(40)
+  thumbnailUrl          String?  @map("thumbnail_url") @db.VarChar(1000)
+  createdAt             DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   resource          Resource  @relation(fields: [resourceId], references: [id])

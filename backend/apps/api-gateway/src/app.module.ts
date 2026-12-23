@@ -7,6 +7,7 @@ import { HealthModule } from "./health/health.module";
 import { ProxyModule } from "./modules/proxy/proxy.module";
 import { JwtAuthGuard } from "./common/jwt-auth.guard";
 import { GatewayThrottlerGuard } from "./common/gateway-throttler.guard";
+import { RedisThrottlerStorage } from "./common/redis-throttler.storage";
 import { GlobalExceptionFilter } from "./common/global-exception.filter";
 import { PublisherModule } from "./messaging/publisher/publisher.module";
 import { ConsumerModule } from "./messaging/consumer/consumer.module";
@@ -48,13 +49,24 @@ const devMockModules: Type<unknown>[] = config.enableDevMocks
 
 @Module({
   imports: [
-    ThrottlerModule.forRoot([
-      {
-        name: "default",
-        ttl: config.rateLimitTtl,
-        limit: config.rateLimitMax,
-      },
-    ]),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          name: "default",
+          ttl: config.rateLimitTtl,
+          limit: config.rateLimitMax,
+        },
+      ],
+      ...(config.rateLimitStorage === "redis"
+        ? {
+            storage: new RedisThrottlerStorage({
+              redisUrl: config.redisUrl,
+              keyPrefix: config.rateLimitPrefix,
+              failOpen: config.rateLimitFailOpen,
+            }),
+          }
+        : {}),
+    }),
     JwtModule.register({
       secret: config.jwtPublicKey ?? config.jwtSecret,
       signOptions: { algorithm: config.jwtAlgorithm as never },
