@@ -1,4 +1,3 @@
-
 # Multi-stage production Dockerfile for @conficircle/content-service.
 # Build context: backend/ (pnpm workspace root)
 
@@ -30,26 +29,19 @@ RUN pnpm install --filter @conficircle/content-service... --frozen-lockfile
 COPY packages ./packages
 COPY apps/content-service ./apps/content-service
 
-# -----------------------------------------------------------------------------
 # Generate Prisma Client
-# -----------------------------------------------------------------------------
 RUN pnpm --filter @conficircle/content-service exec prisma generate --schema prisma/schema.prisma
 
-# Verify generated Prisma Client
-RUN echo "=== Prisma Client Debug ===" && \
-    find /workspace -type d -path "*/.prisma/client" -print && \
-    echo "=== Prisma Package ===" && \
-    node -e "console.log(require.resolve('@prisma/client/package.json', {paths: ['/workspace/apps/content-service']}))"
-
-# Build service and workspace dependencies
+# Build service and required workspace dependencies only
 RUN pnpm --filter @conficircle/content-service... build
 
-# Copy generated Prisma Client to a temporary location
+# Stage generated Prisma Client (including query engine) from exact pnpm virtual-store realpath
 RUN set -eux; \
     mkdir -p /prisma-generated; \
-    PRISMA_DIR=$(node -e "const path = require('path'); console.log(path.resolve(path.dirname(require.resolve('@prisma/client/package.json', { paths: ['/workspace/apps/content-service'] })), '../../.prisma'));"); \
-    echo "Copying Prisma Client from: $PRISMA_DIR"; \
+    PRISMA_DIR=$(node -e "const fs = require('fs'); const path = require('path'); const pkg = fs.realpathSync(require.resolve('@prisma/client/package.json', { paths: ['/workspace/apps/content-service'] })); console.log(path.resolve(path.dirname(pkg), '../../.prisma'));"); \
+    echo "Copying generated Prisma Client from: $PRISMA_DIR"; \
     test -f "$PRISMA_DIR/client/index.js"; \
+    ls "$PRISMA_DIR"/client/libquery_engine-*.so.node >/dev/null; \
     cp -R "$PRISMA_DIR" /prisma-generated/.prisma
 
 # -----------------------------------------------------------------------------
@@ -73,7 +65,7 @@ COPY packages/event-schemas/package.json ./packages/event-schemas/package.json
 COPY packages/logger/package.json ./packages/logger/package.json
 COPY apps/content-service/package.json ./apps/content-service/package.json
 
-# Install production dependencies
+# Install production dependencies only
 RUN pnpm install --filter @conficircle/content-service... --prod --frozen-lockfile
 
 # -----------------------------------------------------------------------------
@@ -92,23 +84,20 @@ COPY --from=prod-deps --chown=node:node /workspace/node_modules ./node_modules
 COPY --from=prod-deps --chown=node:node /workspace/packages/configuration/node_modules ./packages/configuration/node_modules
 COPY --from=prod-deps --chown=node:node /workspace/apps/content-service/node_modules ./apps/content-service/node_modules
 
-# Copy generated Prisma Client temporarily
+# Copy generated Prisma Client into exact pnpm virtual-store location, replacing uninitialized stub
 COPY --from=builder /prisma-generated/.prisma /tmp/prisma-generated/.prisma
 
-# Install generated Prisma Client at the actual pnpm virtual-store location
 RUN set -eux; \
-    CLIENT_PACKAGE=$(node -e "console.log(require.resolve('@prisma/client/package.json', {paths: ['/workspace/apps/content-service']}))"); \
+    CLIENT_PACKAGE=$(node -e "const fs = require('fs'); console.log(fs.realpathSync(require.resolve('@prisma/client/package.json', { paths: ['/workspace/apps/content-service'] })));"); \
     CLIENT_DIR=$(dirname "$CLIENT_PACKAGE"); \
-    PRISMA_TARGET=$(node -e "const path=require('path'); console.log(path.resolve(process.argv[1], '../../.prisma'))" "$CLIENT_DIR"); \
-    echo "Production Prisma Client location: $PRISMA_TARGET"; \
-    mkdir -p "$PRISMA_TARGET"; \
-    cp -R /tmp/prisma-generated/.prisma/. "$PRISMA_TARGET"/; \
+    PRISMA_TARGET=$(node -e "const path = require('path'); console.log(path.resolve(process.argv[1], '../../.prisma'));" "$CLIENT_DIR"); \
+    echo "Installing generated Prisma Client into: $PRISMA_TARGET"; \
+    rm -rf "$PRISMA_TARGET"; \
+    cp -R /tmp/prisma-generated/.prisma "$PRISMA_TARGET"; \
+    rm -rf /tmp/prisma-generated; \
     test -f "$PRISMA_TARGET/client/index.js"; \
-    chown -R node:node "$PRISMA_TARGET"; \
-    echo "Prisma Client successfully installed in production image"
-
-# Verify Prisma Client can be loaded
-RUN node -e "const {PrismaClient} = require('@prisma/client'); console.log('Prisma Client runtime verification:', typeof PrismaClient)"
+    ls "$PRISMA_TARGET"/client/libquery_engine-*.so.node >/dev/null; \
+    chown -R node:node "$PRISMA_TARGET"
 
 # Copy built shared packages
 COPY --from=builder --chown=node:node /workspace/packages/configuration/package.json ./packages/configuration/package.json
@@ -130,6 +119,29 @@ COPY --from=builder --chown=node:node /workspace/apps/content-service/prisma ./a
 
 # Run as non-root user
 USER node
+
+# Build-time verification as non-root runtime user:
+# 1. Resolves @prisma/client from content-service package context
+# 2. Instantiates PrismaClient (fails immediately if uninitialized stub is loaded)
+# 3. Confirms generated schema models and query engine binary are present
+# 4. Confirms no temporary builder staging directory remains
+RUN node -e "\
+const fs = require('fs'); \
+const path = require('path'); \
+const { createRequire } = require('module'); \
+if (fs.existsSync('/tmp/prisma-generated')) { throw new Error('/tmp/prisma-generated was not cleaned up'); } \
+const serviceRequire = createRequire('/workspace/apps/content-service/package.json'); \
+const clientPkg = fs.realpathSync(serviceRequire.resolve('@prisma/client/package.json')); \
+const prismaClientDir = path.resolve(path.dirname(clientPkg), '../../.prisma/client'); \
+const engines = fs.readdirSync(prismaClientDir).filter((f) => f.startsWith('libquery_engine-') && f.endsWith('.so.node')); \
+if (engines.length === 0) { throw new Error('Prisma query engine binary missing in ' + prismaClientDir); } \
+const { PrismaClient } = serviceRequire('@prisma/client'); \
+const client = new PrismaClient(); \
+if (typeof client.level1LifeArea?.findMany !== 'function' || typeof client.actionPlanTemplate?.findMany !== 'function') { \
+  throw new Error('Generated PrismaClient models are missing'); \
+} \
+console.log('Prisma Client verified:', { clientPkg, prismaClientDir, engines }); \
+"
 
 EXPOSE 3000
 
