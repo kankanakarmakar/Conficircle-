@@ -44,8 +44,10 @@ export interface AppConfig {
   rateLimitMax: number;
   authRateLimitTtl: number;
   authRateLimitMax: number;
-  /** "memory" is the only built-in store; documented as single-instance. */
+  /** "memory" (single-instance) or "redis" (shared across replicas). */
   rateLimitStorage: "memory" | "redis";
+  rateLimitPrefix: string;
+  rateLimitFailOpen: boolean;
 
   trustProxy: boolean | number;
 
@@ -150,13 +152,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
 
   const rateLimitStorage = (env.RATE_LIMIT_STORAGE ?? "memory").toLowerCase();
-  if (rateLimitStorage === "redis") {
-    throw new Error(
-      "RATE_LIMIT_STORAGE=redis is not implemented yet; use 'memory' for a single instance",
-    );
+  if (rateLimitStorage !== "memory" && rateLimitStorage !== "redis") {
+    throw new Error("RATE_LIMIT_STORAGE must be 'memory' or 'redis'");
   }
-  if (rateLimitStorage !== "memory") {
-    throw new Error("RATE_LIMIT_STORAGE must be 'memory'");
+  const redisUrl = (env.REDIS_URL ?? "").trim();
+  if (rateLimitStorage === "redis") {
+    if (!redisUrl) {
+      throw new Error("REDIS_URL is required when RATE_LIMIT_STORAGE=redis");
+    }
+    let parsedRedis: URL;
+    try {
+      parsedRedis = new URL(redisUrl);
+    } catch {
+      throw new Error("REDIS_URL must be a valid redis:// or rediss:// URL");
+    }
+    if (parsedRedis.protocol !== "redis:" && parsedRedis.protocol !== "rediss:") {
+      throw new Error("REDIS_URL must use redis:// or rediss:// protocol");
+    }
   }
 
   const trustProxyRaw = env.TRUST_PROXY;
@@ -186,7 +198,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     bodyLimit: env.REQUEST_BODY_LIMIT?.trim() || "1mb",
 
     rabbitUrl: env.RABBITMQ_URL ?? "",
-    redisUrl: env.REDIS_URL ?? "",
+    redisUrl,
 
     jwtSecret,
     jwtPublicKey,
@@ -203,6 +215,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     authRateLimitTtl: positiveInt(env.AUTH_RATE_LIMIT_TTL, 60_000, "AUTH_RATE_LIMIT_TTL"),
     authRateLimitMax: positiveInt(env.AUTH_RATE_LIMIT_MAX, 10, "AUTH_RATE_LIMIT_MAX"),
     rateLimitStorage: rateLimitStorage as AppConfig["rateLimitStorage"],
+    rateLimitPrefix: env.RATE_LIMIT_PREFIX?.trim() || "conficircle:rl",
+    rateLimitFailOpen: parseBoolean(env.RATE_LIMIT_FAIL_OPEN, true),
 
     trustProxy,
 
