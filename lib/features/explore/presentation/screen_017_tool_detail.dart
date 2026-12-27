@@ -88,85 +88,85 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
       onPopInvokedWithResult: (_, _) => _mediaController.stopPlaybackAndAudio(),
       child: PhoneViewportShell(
         child: Scaffold(
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [_bgTop, _bgBottom],
+          body: Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [_bgTop, _bgBottom],
+              ),
             ),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Progress dots explicitly omitted (`totalDots: 0`); Like stays visible.
-                  WalkthroughTopBar(
-                    backLabel: 'Back to Practical Tools & You May Like',
-                    onBack: _goBack,
-                    totalDots: 0,
-                    isLiked: isLiked,
-                    likeCount: likeCount,
-                    showLikeCounter: true,
-                    onToggleLike: () => ref
-                        .read(likedProblemIdsProvider.notifier)
-                        .toggle(problem.id),
-                  ),
-                  const SizedBox(height: 12),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Progress dots explicitly omitted (`totalDots: 0`); Like stays visible.
+                    WalkthroughTopBar(
+                      backLabel: 'Back to Practical Tools & You May Like',
+                      onBack: _goBack,
+                      totalDots: 0,
+                      isLiked: isLiked,
+                      likeCount: likeCount,
+                      showLikeCounter: true,
+                      onToggleLike: () => ref
+                          .read(likedProblemIdsProvider.notifier)
+                          .toggle(problem.id),
+                    ),
+                    const SizedBox(height: 12),
 
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFE1EDFD),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(tool.icon, size: 14, color: AppColors.darkBlue),
-                        const SizedBox(width: 5),
-                        const Text(
-                          'PRACTICAL TOOL',
-                          style: TextStyle(
-                            fontFamily: TourTypography.sansFamily,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.9,
-                            color: AppColors.darkBlue,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE1EDFD),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(tool.icon, size: 14, color: AppColors.darkBlue),
+                          const SizedBox(width: 5),
+                          const Text(
+                            'PRACTICAL TOOL',
+                            style: TextStyle(
+                              fontFamily: TourTypography.sansFamily,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.9,
+                              color: AppColors.darkBlue,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
+                    const SizedBox(height: 8),
 
-                  Text(
-                    tool.title,
-                    style: const TextStyle(
-                      fontFamily: TourTypography.sansFamily,
-                      fontSize: 23,
-                      fontWeight: FontWeight.w700,
-                      height: 1.18,
-                      letterSpacing: -0.4,
-                      color: AppColors.nearBlackText,
+                    Text(
+                      tool.title,
+                      style: const TextStyle(
+                        fontFamily: TourTypography.sansFamily,
+                        fontSize: 23,
+                        fontWeight: FontWeight.w700,
+                        height: 1.18,
+                        letterSpacing: -0.4,
+                        color: AppColors.nearBlackText,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    tool.helpsWith,
-                    style: const TextStyle(
-                      fontFamily: TourTypography.sansFamily,
-                      fontSize: 14,
-                      height: 1.4,
-                      color: AppColors.darkGreyText,
+                    const SizedBox(height: 6),
+                    Text(
+                      tool.helpsWith,
+                      style: const TextStyle(
+                        fontFamily: TourTypography.sansFamily,
+                        fontSize: 14,
+                        height: 1.4,
+                        color: AppColors.darkGreyText,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 16),
 
                     Expanded(
                       child: SingleChildScrollView(
@@ -225,218 +225,221 @@ class _Screen017ToolDetailState extends ConsumerState<Screen017ToolDetail> {
                                 color: AppColors.nearBlackText,
                               ),
                             ),
-                          const SizedBox(height: 10),
-                          for (var i = 0; i < tool.steps.length; i++) ...[
-                            InkWell(
-                              onTap: () {
-                                setState(() {
-                                  if (!_checkedSteps.remove(i)) {
-                                    _checkedSteps.add(i);
-                                  }
-                                });
-                              },
-                              borderRadius: BorderRadius.circular(14),
-                              child: AnimatedContainer(
-                                duration: const Duration(milliseconds: 160),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 12,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: _checkedSteps.contains(i)
-                                      ? const Color(0xFFE3F1FC)
-                                      : AppColors.white,
-                                  borderRadius: BorderRadius.circular(14),
-                                  border: Border.all(
-                                    color: _checkedSteps.contains(i)
-                                        ? AppColors.darkBlue
-                                        : const Color(0xFFDCE5F4),
+                            const SizedBox(height: 10),
+                            for (var i = 0; i < tool.steps.length; i++) ...[
+                              InkWell(
+                                onTap: () {
+                                  setState(() {
+                                    if (!_checkedSteps.remove(i)) {
+                                      _checkedSteps.add(i);
+                                    }
+                                  });
+                                },
+                                borderRadius: BorderRadius.circular(14),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 12,
                                   ),
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Container(
-                                      width: 22,
-                                      height: 22,
-                                      margin: const EdgeInsets.only(top: 1),
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: _checkedSteps.contains(i)
-                                            ? AppColors.darkBlue
-                                            : const Color(0xFFE8EFFA),
-                                      ),
-                                      child: _checkedSteps.contains(i)
-                                          ? const Icon(
-                                              Icons.check_rounded,
-                                              size: 14,
-                                              color: AppColors.white,
-                                            )
-                                          : Center(
-                                              child: Text(
-                                                '${i + 1}',
-                                                style: const TextStyle(
-                                                  fontFamily:
-                                                      TourTypography.sansFamily,
-                                                  fontSize: 11.5,
-                                                  fontWeight: FontWeight.w700,
-                                                  color: AppColors.darkBlue,
+                                  decoration: BoxDecoration(
+                                    color: _checkedSteps.contains(i)
+                                        ? const Color(0xFFE3F1FC)
+                                        : AppColors.white,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: _checkedSteps.contains(i)
+                                          ? AppColors.darkBlue
+                                          : const Color(0xFFDCE5F4),
+                                    ),
+                                  ),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        width: 22,
+                                        height: 22,
+                                        margin: const EdgeInsets.only(top: 1),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: _checkedSteps.contains(i)
+                                              ? AppColors.darkBlue
+                                              : const Color(0xFFE8EFFA),
+                                        ),
+                                        child: _checkedSteps.contains(i)
+                                            ? const Icon(
+                                                Icons.check_rounded,
+                                                size: 14,
+                                                color: AppColors.white,
+                                              )
+                                            : Center(
+                                                child: Text(
+                                                  '${i + 1}',
+                                                  style: const TextStyle(
+                                                    fontFamily: TourTypography
+                                                        .sansFamily,
+                                                    fontSize: 11.5,
+                                                    fontWeight: FontWeight.w700,
+                                                    color: AppColors.darkBlue,
+                                                  ),
                                                 ),
                                               ),
-                                            ),
-                                    ),
-                                    const SizedBox(width: 11),
-                                    Expanded(
-                                      child: Text(
-                                        tool.steps[i],
-                                        style: const TextStyle(
-                                          fontFamily: TourTypography.sansFamily,
-                                          fontSize: 13.8,
-                                          height: 1.38,
-                                          color: AppColors.nearBlackText,
+                                      ),
+                                      const SizedBox(width: 11),
+                                      Expanded(
+                                        child: Text(
+                                          tool.steps[i],
+                                          style: const TextStyle(
+                                            fontFamily:
+                                                TourTypography.sansFamily,
+                                            fontSize: 13.8,
+                                            height: 1.38,
+                                            color: AppColors.nearBlackText,
+                                          ),
                                         ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 9),
+                            ],
+                            const SizedBox(height: 8),
+
+                            if (tool.expectedOutcome != null &&
+                                tool.expectedOutcome!.isNotEmpty) ...[
+                              Container(
+                                width: double.infinity,
+                                padding: const EdgeInsets.all(14),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFE7F2FB),
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: AppColors.lightBlue.withValues(
+                                      alpha: 0.45,
+                                    ),
+                                  ),
+                                ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Row(
+                                      children: [
+                                        Icon(
+                                          Icons.verified_outlined,
+                                          size: 15,
+                                          color: AppColors.darkBlue,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          'EXPECTED OUTCOME',
+                                          style: TextStyle(
+                                            fontFamily:
+                                                TourTypography.sansFamily,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 1.0,
+                                            color: AppColors.darkBlue,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      tool.expectedOutcome!,
+                                      style: const TextStyle(
+                                        fontFamily: TourTypography.sansFamily,
+                                        fontSize: 13.4,
+                                        height: 1.38,
+                                        color: AppColors.nearBlackText,
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 9),
-                          ],
-                          const SizedBox(height: 8),
+                              const SizedBox(height: 14),
+                            ],
 
-                          if (tool.expectedOutcome != null &&
-                              tool.expectedOutcome!.isNotEmpty) ...[
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(14),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE7F2FB),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(
-                                  color: AppColors.lightBlue.withValues(
-                                    alpha: 0.45,
-                                  ),
-                                ),
-                              ),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Row(
-                                    children: [
-                                      Icon(
-                                        Icons.verified_outlined,
-                                        size: 15,
-                                        color: AppColors.darkBlue,
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'EXPECTED OUTCOME',
-                                        style: TextStyle(
-                                          fontFamily: TourTypography.sansFamily,
-                                          fontSize: 10.5,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: 1.0,
-                                          color: AppColors.darkBlue,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 5),
-                                  Text(
-                                    tool.expectedOutcome!,
-                                    style: const TextStyle(
-                                      fontFamily: TourTypography.sansFamily,
-                                      fontSize: 13.4,
-                                      height: 1.38,
-                                      color: AppColors.nearBlackText,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-
-                          const Text(
-                            'Try drafting your own version',
-                            style: TextStyle(
-                              fontFamily: TourTypography.sansFamily,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.nearBlackText,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextField(
-                            controller: _practiceController,
-                            maxLines: 3,
-                            decoration: InputDecoration(
-                              hintText: tool.practiceHint,
-                              hintStyle: const TextStyle(
+                            const Text(
+                              'Try drafting your own version',
+                              style: TextStyle(
                                 fontFamily: TourTypography.sansFamily,
-                                fontSize: 13.5,
-                                color: Color(0xFF7B879B),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.nearBlackText,
                               ),
-                              filled: true,
-                              fillColor: AppColors.white,
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFD0DBEE),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: _practiceController,
+                              maxLines: 3,
+                              decoration: InputDecoration(
+                                hintText: tool.practiceHint,
+                                hintStyle: const TextStyle(
+                                  fontFamily: TourTypography.sansFamily,
+                                  fontSize: 13.5,
+                                  color: Color(0xFF7B879B),
                                 ),
-                              ),
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: Color(0xFFD0DBEE),
+                                filled: true,
+                                fillColor: AppColors.white,
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFD0DBEE),
+                                  ),
                                 ),
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(14),
-                                borderSide: const BorderSide(
-                                  color: AppColors.darkBlue,
-                                  width: 1.6,
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: const BorderSide(
+                                    color: Color(0xFFD0DBEE),
+                                  ),
+                                ),
+                                focusedBorder: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: const BorderSide(
+                                    color: AppColors.darkBlue,
+                                    width: 1.6,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
+                    const SizedBox(height: 12),
 
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.darkBlue,
-                        foregroundColor: AppColors.white,
-                        elevation: 0,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(26),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.darkBlue,
+                          foregroundColor: AppColors.white,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(26),
+                          ),
                         ),
-                      ),
-                      onPressed: _goBack,
-                      child: const Text(
-                        'Done · Back to Resources',
-                        style: TextStyle(
-                          fontFamily: TourTypography.sansFamily,
-                          fontSize: 15.5,
-                          fontWeight: FontWeight.w600,
+                        onPressed: _goBack,
+                        child: const Text(
+                          'Done · Back to Resources',
+                          style: TextStyle(
+                            fontFamily: TourTypography.sansFamily,
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 }

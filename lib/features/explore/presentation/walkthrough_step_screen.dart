@@ -55,8 +55,6 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
   final TextEditingController _successController = TextEditingController();
   late ScrollController _toolsScrollController;
   bool _showWhatError = false;
-  bool _showActionAiBox = false;
-  bool _showSuccessAiBox = false;
   _RightAnswerFlashData? _activeCelebration;
 
   static const Color _bgTop = Color(0xFFF1F6FC);
@@ -100,8 +98,6 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     if (oldWidget.stepNumber != widget.stepNumber ||
         oldWidget.problemId != widget.problemId) {
       _showWhatError = false;
-      _showActionAiBox = false;
-      _showSuccessAiBox = false;
       _activeCelebration = null;
       if (oldWidget.problemId != widget.problemId) {
         _toolsScrollController
@@ -1226,10 +1222,6 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
     final hasValidation =
         session.actionSuccess.trim().isNotEmpty ||
         _successController.text.trim().isNotEmpty;
-    final isActionUsingSuggestion =
-        _whatController.text.trim() == spec.suggestedAction;
-    final isValidationUsingExample =
-        _successController.text.trim() == spec.achievementValidationExample;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1241,7 +1233,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                 'Build Your Action Plan',
                 style: TextStyle(
                   fontFamily: TourTypography.sansFamily,
-                  fontSize: 23,
+                  fontSize: 20.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.4,
                   color: AppColors.nearBlackText,
@@ -1249,7 +1241,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
               ),
             ),
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
               decoration: BoxDecoration(
                 color: hasAction
                     ? const Color(0xFFE3F4EC)
@@ -1262,7 +1254,7 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
                     : 'Drafting plan',
                 style: TextStyle(
                   fontFamily: TourTypography.sansFamily,
-                  fontSize: 11,
+                  fontSize: 10.5,
                   fontWeight: FontWeight.w700,
                   color: hasAction
                       ? const Color(0xFF1B7A4B)
@@ -1272,574 +1264,385 @@ class _WalkthroughStepScreenState extends ConsumerState<WalkthroughStepScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
 
         Expanded(
-          child: SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Step 1 Card — Concrete Action + dedicated AI generator button
-                _ActionBuilderStepCard(
-                  stepLabel: 'Your Action',
-                  title: 'What will you do next?',
-                  isDone: hasAction,
-                  trailing: hasAction
-                      ? GestureDetector(
-                          onTap: () {
-                            _whatController.clear();
-                            ref
-                                .read(walkthroughSessionMapProvider.notifier)
-                                .updateActionPlan(
-                                  problemId: problem.id,
-                                  actionWhat: '',
-                                );
-                          },
-                          child: const Text(
-                            'Clear',
-                            style: TextStyle(
-                              fontFamily: TourTypography.sansFamily,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.darkBlue,
-                            ),
-                          ),
-                        )
-                      : null,
+          child: LayoutBuilder(
+            builder: (_, constraints) {
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
                   child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextField(
-                        controller: _whatController,
-                        maxLines: 2,
-                        onChanged: (v) {
-                          if (_showWhatError && v.trim().isNotEmpty) {
-                            setState(() => _showWhatError = false);
-                          }
-                          ref
-                              .read(walkthroughSessionMapProvider.notifier)
-                              .updateActionPlan(
-                                problemId: problem.id,
-                                actionWhat: v,
-                              );
-                        },
-                        decoration: InputDecoration(
-                          hintText: 'Write what you will do next...',
-                          hintStyle: const TextStyle(
-                            fontFamily: TourTypography.sansFamily,
-                            fontSize: 13.2,
-                            color: Color(0xFF7B879B),
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFE),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 13,
-                            vertical: 11,
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(13),
-                            borderSide: BorderSide(
-                              color: _showWhatError
-                                  ? AppColors.coralRed
-                                  : const Color(0xFFBFC8D8),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(13),
-                            borderSide: BorderSide(
-                              color: _showWhatError
-                                  ? AppColors.coralRed
-                                  : const Color(0xFFBFC8D8),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(13),
-                            borderSide: const BorderSide(
-                              color: AppColors.darkBlue,
-                              width: 1.6,
-                            ),
-                          ),
-                        ),
-                      ),
-                      if (_showWhatError)
-                        const Padding(
-                          padding: EdgeInsets.only(top: 6),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              Text(
-                                'Please describe your next step',
-                                style: TextStyle(
-                                  fontFamily: TourTypography.sansFamily,
-                                  fontSize: 12,
-                                  color: AppColors.coralRed,
-                                ),
-                              ),
-                              SizedBox(width: 5),
-                              Icon(
-                                Icons.error_rounded,
-                                size: 16,
-                                color: AppColors.coralRed,
-                              ),
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 9),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _AiGenerateButton(
-                          isReady: _showActionAiBox,
-                          onTap: () {
-                            final isMuted = ref.read(intakeMutedProvider);
-                            (ref.read(
-                              exploreAudioProvider,
-                            )..setMuted(isMuted)).playSelectTick();
-                            setState(() {
-                              _showActionAiBox = true;
-                              _showWhatError = false;
-                            });
-                            if (_whatController.text.trim().isEmpty) {
-                              _whatController.text = spec.suggestedAction;
-                              ref
-                                  .read(walkthroughSessionMapProvider.notifier)
-                                  .updateActionPlan(
-                                    problemId: problem.id,
-                                    actionWhat: spec.suggestedAction,
-                                  );
-                            }
-                          },
-                        ),
-                      ),
-                      if (_showActionAiBox) ...[
-                        const SizedBox(height: 8),
-                        _SuggestionFillChip(
-                          label: spec.suggestedAction,
-                          isApplied: isActionUsingSuggestion,
-                          onTap: () {
-                            final isMuted = ref.read(intakeMutedProvider);
-                            (ref.read(
-                              exploreAudioProvider,
-                            )..setMuted(isMuted)).playSelectTick();
-                            setState(() => _showWhatError = false);
-                            _whatController.text = spec.suggestedAction;
-                            ref
-                                .read(walkthroughSessionMapProvider.notifier)
-                                .updateActionPlan(
-                                  problemId: problem.id,
-                                  actionWhat: spec.suggestedAction,
-                                );
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Step 2 Card — Date & Optional Time first, guidance para under time controls
-                _ActionBuilderStepCard(
-                  stepLabel: 'Your Timeframe',
-                  title: 'When will you do it?',
-                  isDone: hasDatePicked,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: InkWell(
-                              onTap: () async {
-                                final picked = await showDatePicker(
-                                  context: context,
-                                  initialDate: date,
-                                  firstDate: DateTime(2024),
-                                  lastDate: DateTime(2030),
-                                );
-                                if (picked != null && mounted) {
-                                  ref
-                                      .read(
-                                        walkthroughSessionMapProvider.notifier,
-                                      )
-                                      .updateActionPlan(
-                                        problemId: problem.id,
-                                        actionDate: picked,
-                                      );
-                                }
+                      // Step 1 Card — Concrete Action with Gmail-style swipe-to-accept suggestion
+                      _ActionBuilderStepCard(
+                        stepLabel: 'Your Action',
+                        title: 'What will you do next?',
+                        isDone: hasAction,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _GmailSwipeSuggestionField(
+                              controller: _whatController,
+                              suggestionText: spec.suggestedAction,
+                              maxLines: 2,
+                              hasError: _showWhatError,
+                              onAccepted: () {
+                                final isMuted = ref.read(intakeMutedProvider);
+                                (ref.read(
+                                  exploreAudioProvider,
+                                )..setMuted(isMuted)).playSelectTick();
+                                HapticFeedback.lightImpact();
                               },
-                              borderRadius: BorderRadius.circular(12),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 11,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFF8FAFE),
-                                  borderRadius: BorderRadius.circular(12),
-                                  border: Border.all(
-                                    color: const Color(0xFFBFC8D8),
-                                  ),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        dateLabel,
-                                        style: const TextStyle(
-                                          fontFamily: TourTypography.sansFamily,
-                                          fontSize: 13.5,
-                                          color: AppColors.nearBlackText,
-                                        ),
-                                      ),
-                                    ),
-                                    const Icon(
-                                      Icons.calendar_today_outlined,
-                                      size: 17,
-                                      color: AppColors.darkBlue,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 9),
-                          InkWell(
-                            onTap: () async {
-                              final picked = await showTimePicker(
-                                context: context,
-                                initialTime: const TimeOfDay(
-                                  hour: 15,
-                                  minute: 0,
-                                ),
-                              );
-                              if (picked != null && mounted) {
+                              onChanged: (v) {
+                                if (_showWhatError && v.trim().isNotEmpty) {
+                                  setState(() => _showWhatError = false);
+                                }
                                 ref
                                     .read(
                                       walkthroughSessionMapProvider.notifier,
                                     )
                                     .updateActionPlan(
                                       problemId: problem.id,
-                                      actionTimeLabel: picked.format(context),
+                                      actionWhat: v,
                                     );
-                              }
-                            },
-                            borderRadius: BorderRadius.circular(12),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 11,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFEAF0FA),
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: const Color(0xFFD0DBEE),
+                              },
+                            ),
+                            if (_showWhatError)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 6),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      'Please describe your next step',
+                                      style: TextStyle(
+                                        fontFamily: TourTypography.sansFamily,
+                                        fontSize: 12,
+                                        color: AppColors.coralRed,
+                                      ),
+                                    ),
+                                    SizedBox(width: 5),
+                                    Icon(
+                                      Icons.error_rounded,
+                                      size: 16,
+                                      color: AppColors.coralRed,
+                                    ),
+                                  ],
                                 ),
                               ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(
-                                    Icons.access_time_filled_rounded,
-                                    size: 16,
-                                    color: AppColors.darkBlue,
-                                  ),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    session.actionTimeLabel ?? 'Optional time',
-                                    style: const TextStyle(
-                                      fontFamily: TourTypography.sansFamily,
-                                      fontSize: 13.2,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.nearBlackText,
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Step 2 Card — Date & Optional Time first, guidance para under time controls
+                      _ActionBuilderStepCard(
+                        stepLabel: 'Your Timeframe',
+                        title: 'When will you do it?',
+                        isDone: hasDatePicked,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: InkWell(
+                                    onTap: () async {
+                                      final picked = await showDatePicker(
+                                        context: context,
+                                        initialDate: date,
+                                        firstDate: DateTime(2024),
+                                        lastDate: DateTime(2030),
+                                      );
+                                      if (picked != null && mounted) {
+                                        ref
+                                            .read(
+                                              walkthroughSessionMapProvider
+                                                  .notifier,
+                                            )
+                                            .updateActionPlan(
+                                              problemId: problem.id,
+                                              actionDate: picked,
+                                            );
+                                      }
+                                    },
+                                    borderRadius: BorderRadius.circular(11),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 11,
+                                        vertical: 10,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF8FAFE),
+                                        borderRadius: BorderRadius.circular(11),
+                                        border: Border.all(
+                                          color: const Color(0xFFBFC8D8),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              dateLabel,
+                                              style: const TextStyle(
+                                                fontFamily:
+                                                    TourTypography.sansFamily,
+                                                fontSize: 13.2,
+                                                color: AppColors.nearBlackText,
+                                              ),
+                                            ),
+                                          ),
+                                          const Icon(
+                                            Icons.calendar_today_outlined,
+                                            size: 15,
+                                            color: AppColors.darkBlue,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
-                                  if (session.actionTimeLabel != null) ...[
-                                    const SizedBox(width: 6),
-                                    GestureDetector(
-                                      onTap: () => ref
+                                ),
+                                const SizedBox(width: 8),
+                                InkWell(
+                                  onTap: () async {
+                                    final picked = await showTimePicker(
+                                      context: context,
+                                      initialTime: const TimeOfDay(
+                                        hour: 15,
+                                        minute: 0,
+                                      ),
+                                    );
+                                    if (picked != null && mounted) {
+                                      ref
                                           .read(
                                             walkthroughSessionMapProvider
                                                 .notifier,
                                           )
                                           .updateActionPlan(
                                             problemId: problem.id,
-                                            clearActionTime: true,
-                                          ),
-                                      child: const Icon(
-                                        Icons.cancel_rounded,
-                                        size: 16,
-                                        color: Color(0xFF9AA8C0),
+                                            actionTimeLabel: picked.format(
+                                              context,
+                                            ),
+                                          );
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(11),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 11,
+                                      vertical: 10,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFEAF0FA),
+                                      borderRadius: BorderRadius.circular(11),
+                                      border: Border.all(
+                                        color: const Color(0xFFD0DBEE),
                                       ),
                                     ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF3F7FD),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          spec.suggestedTimeframeText,
-                          style: const TextStyle(
-                            fontFamily: TourTypography.sansFamily,
-                            fontSize: 12.2,
-                            height: 1.32,
-                            color: Color(0xFF475878),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-
-                // Step 3 Card — Achievement Validation Criterion + dedicated AI generator button
-                _ActionBuilderStepCard(
-                  stepLabel: 'Success Check',
-                  title: "How will you know you've done it?",
-                  isDone: hasValidation,
-                  trailing: hasValidation
-                      ? GestureDetector(
-                          onTap: () {
-                            _successController.clear();
-                            ref
-                                .read(walkthroughSessionMapProvider.notifier)
-                                .updateActionPlan(
-                                  problemId: problem.id,
-                                  actionSuccess: '',
-                                );
-                          },
-                          child: const Text(
-                            'Clear',
-                            style: TextStyle(
-                              fontFamily: TourTypography.sansFamily,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.darkBlue,
-                            ),
-                          ),
-                        )
-                      : null,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextField(
-                        controller: _successController,
-                        maxLines: 3,
-                        onChanged: (v) => ref
-                            .read(walkthroughSessionMapProvider.notifier)
-                            .updateActionPlan(
-                              problemId: problem.id,
-                              actionSuccess: v,
-                            ),
-                        decoration: InputDecoration(
-                          hintText:
-                              'Write how you will know you have completed it...',
-                          hintStyle: const TextStyle(
-                            fontFamily: TourTypography.sansFamily,
-                            fontSize: 13.2,
-                            color: Color(0xFF7B879B),
-                          ),
-                          filled: true,
-                          fillColor: const Color(0xFFF8FAFE),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(13),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFBFC8D8),
-                            ),
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(13),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFBFC8D8),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(13),
-                            borderSide: const BorderSide(
-                              color: AppColors.darkBlue,
-                              width: 1.6,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 9),
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: _AiGenerateButton(
-                          isReady: _showSuccessAiBox,
-                          onTap: () {
-                            final isMuted = ref.read(intakeMutedProvider);
-                            (ref.read(
-                              exploreAudioProvider,
-                            )..setMuted(isMuted)).playSelectTick();
-                            setState(() => _showSuccessAiBox = true);
-                            if (_successController.text.trim().isEmpty) {
-                              _successController.text =
-                                  spec.achievementValidationExample;
-                              ref
-                                  .read(walkthroughSessionMapProvider.notifier)
-                                  .updateActionPlan(
-                                    problemId: problem.id,
-                                    actionSuccess:
-                                        spec.achievementValidationExample,
-                                  );
-                            }
-                          },
-                        ),
-                      ),
-                      if (_showSuccessAiBox) ...[
-                        const SizedBox(height: 8),
-                        _SuggestionFillChip(
-                          label: spec.achievementValidationExample,
-                          isApplied: isValidationUsingExample,
-                          onTap: () {
-                            final isMuted = ref.read(intakeMutedProvider);
-                            (ref.read(
-                              exploreAudioProvider,
-                            )..setMuted(isMuted)).playSelectTick();
-                            _successController.text =
-                                spec.achievementValidationExample;
-                            ref
-                                .read(walkthroughSessionMapProvider.notifier)
-                                .updateActionPlan(
-                                  problemId: problem.id,
-                                  actionSuccess:
-                                      spec.achievementValidationExample,
-                                );
-                          },
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-
-                // Interactive Before -> After motivational summary placed at end of screen
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 260),
-                  curve: Curves.easeOutCubic,
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: hasAction
-                        ? const Color(0xFFE5F5EE)
-                        : const Color(0xFFE3EEFD),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(
-                      color: hasAction
-                          ? const Color(0xFF8FD4B2)
-                          : const Color(0xFFC5D8F6),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          EmotionalAvatar(
-                            emotion: hasAction
-                                ? AvatarEmotion.happy
-                                : AvatarEmotion.neutral,
-                            useMale: useMale,
-                            size: 56,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: hasAction
-                                        ? const Color(0xFF1B7A4B)
-                                        : AppColors.darkBlue,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    hasAction
-                                        ? 'ACTION SET'
-                                        : 'PLANNING YOUR NEXT STEP',
-                                    style: const TextStyle(
-                                      fontFamily: TourTypography.sansFamily,
-                                      fontSize: 9.5,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.8,
-                                      color: AppColors.white,
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.access_time_filled_rounded,
+                                          size: 15,
+                                          color: AppColors.darkBlue,
+                                        ),
+                                        const SizedBox(width: 5),
+                                        Text(
+                                          session.actionTimeLabel ??
+                                              'Optional time',
+                                          style: const TextStyle(
+                                            fontFamily:
+                                                TourTypography.sansFamily,
+                                            fontSize: 13.2,
+                                            fontWeight: FontWeight.w500,
+                                            color: AppColors.nearBlackText,
+                                          ),
+                                        ),
+                                        if (session.actionTimeLabel !=
+                                            null) ...[
+                                          const SizedBox(width: 5),
+                                          GestureDetector(
+                                            onTap: () => ref
+                                                .read(
+                                                  walkthroughSessionMapProvider
+                                                      .notifier,
+                                                )
+                                                .updateActionPlan(
+                                                  problemId: problem.id,
+                                                  clearActionTime: true,
+                                                ),
+                                            child: const Icon(
+                                              Icons.cancel_rounded,
+                                              size: 15,
+                                              color: Color(0xFF9AA8C0),
+                                            ),
+                                          ),
+                                        ],
+                                      ],
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(height: 5),
-                                Text(
-                                  hasAction
-                                      ? spec.afterActionCaption
-                                      : spec.beforeActionCaption,
-                                  style: const TextStyle(
-                                    fontFamily: TourTypography.sansFamily,
-                                    fontSize: 12.2,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF314467),
                                   ),
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          AnimatedSwitcher(
-                            duration: const Duration(milliseconds: 240),
-                            child: _ActionPlanSceneBadge(
-                              key: ValueKey<bool>(hasAction),
-                              isReady: hasAction,
+                            const SizedBox(height: 6),
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 9,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFF3F7FD),
+                                borderRadius: BorderRadius.circular(9),
+                              ),
+                              child: Text(
+                                spec.suggestedTimeframeText,
+                                style: const TextStyle(
+                                  fontFamily: TourTypography.sansFamily,
+                                  fontSize: 11.5,
+                                  height: 1.25,
+                                  color: Color(0xFF475878),
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 10),
-                      Container(
+                      const SizedBox(height: 12),
+
+                      // Step 3 Card — Achievement Validation Criterion with Gmail-style swipe-to-accept
+                      _ActionBuilderStepCard(
+                        stepLabel: 'Success Check',
+                        title: "How will you know you've done it?",
+                        isDone: hasValidation,
+                        child: _GmailSwipeSuggestionField(
+                          controller: _successController,
+                          suggestionText: spec.achievementValidationExample,
+                          maxLines: 2,
+                          onAccepted: () {
+                            final isMuted = ref.read(intakeMutedProvider);
+                            (ref.read(
+                              exploreAudioProvider,
+                            )..setMuted(isMuted)).playSelectTick();
+                            HapticFeedback.lightImpact();
+                          },
+                          onChanged: (v) => ref
+                              .read(walkthroughSessionMapProvider.notifier)
+                              .updateActionPlan(
+                                problemId: problem.id,
+                                actionSuccess: v,
+                              ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+
+                      // Interactive Before -> After motivational summary placed at end of screen
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 260),
+                        curve: Curves.easeOutCubic,
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 11,
-                          vertical: 9,
-                        ),
+                        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
                         decoration: BoxDecoration(
-                          color: AppColors.white.withValues(alpha: 0.84),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          spec.motivationalMessage,
-                          style: const TextStyle(
-                            fontFamily: TourTypography.sansFamily,
-                            fontSize: 13.2,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
-                            color: AppColors.nearBlackText,
+                          color: hasAction
+                              ? const Color(0xFFE5F5EE)
+                              : const Color(0xFFE3EEFD),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: hasAction
+                                ? const Color(0xFF8FD4B2)
+                                : const Color(0xFFC5D8F6),
                           ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                EmotionalAvatar(
+                                  emotion: hasAction
+                                      ? AvatarEmotion.happy
+                                      : AvatarEmotion.neutral,
+                                  useMale: useMale,
+                                  size: 50,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: hasAction
+                                              ? const Color(0xFF1B7A4B)
+                                              : AppColors.darkBlue,
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          hasAction
+                                              ? 'ACTION SET'
+                                              : 'PLANNING YOUR NEXT STEP',
+                                          style: const TextStyle(
+                                            fontFamily:
+                                                TourTypography.sansFamily,
+                                            fontSize: 9,
+                                            fontWeight: FontWeight.w700,
+                                            letterSpacing: 0.7,
+                                            color: AppColors.white,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Text(
+                                        hasAction
+                                            ? spec.afterActionCaption
+                                            : spec.beforeActionCaption,
+                                        style: const TextStyle(
+                                          fontFamily: TourTypography.sansFamily,
+                                          fontSize: 11.6,
+                                          fontWeight: FontWeight.w600,
+                                          height: 1.25,
+                                          color: Color(0xFF314467),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              spec.motivationalMessage,
+                              style: const TextStyle(
+                                fontFamily: TourTypography.sansFamily,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                                height: 1.32,
+                                color: Color(0xFF283A5A),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
 
         SizedBox(
           width: double.infinity,
@@ -2713,147 +2516,332 @@ class _PoppingReactionCard extends StatelessWidget {
   }
 }
 
-class _AiGenerateButton extends StatelessWidget {
-  const _AiGenerateButton({
-    required this.isReady,
-    required this.onTap,
+/// Gmail Smart-Compose style editable field: displays inline ghost suggestion
+/// when empty; swiping right (or pressing Tab / Right Arrow on keyboard or
+/// tapping the Swipe badge) smoothly accepts the ghost text into editable ink.
+class _GmailSwipeSuggestionField extends StatefulWidget {
+  const _GmailSwipeSuggestionField({
+    required this.controller,
+    required this.suggestionText,
+    required this.maxLines,
+    required this.onChanged,
+    required this.onAccepted,
+    this.hasError = false,
   });
 
-  final bool isReady;
-  final VoidCallback onTap;
+  final TextEditingController controller;
+  final String suggestionText;
+  final int maxLines;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onAccepted;
+  final bool hasError;
+
+  @override
+  State<_GmailSwipeSuggestionField> createState() =>
+      _GmailSwipeSuggestionFieldState();
+}
+
+class _GmailSwipeSuggestionFieldState
+    extends State<_GmailSwipeSuggestionField> {
+  final FocusNode _focusNode = FocusNode();
+  double _dragDx = 0.0;
+  bool _justAccepted = false;
+
+  static const double _acceptThreshold = 46.0;
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  void _acceptSuggestion() {
+    widget.controller.value = TextEditingValue(
+      text: widget.suggestionText,
+      selection: TextSelection.collapsed(offset: widget.suggestionText.length),
+    );
+    widget.onChanged(widget.suggestionText);
+    widget.onAccepted();
+    setState(() {
+      _dragDx = 0.0;
+      _justAccepted = true;
+    });
+    Future<void>.delayed(const Duration(milliseconds: 1100), () {
+      if (mounted) {
+        setState(() => _justAccepted = false);
+      }
+    });
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode _, KeyEvent event) {
+    if (event is KeyDownEvent &&
+        widget.controller.text.isEmpty &&
+        (event.logicalKey == LogicalKeyboardKey.tab ||
+            event.logicalKey == LogicalKeyboardKey.arrowRight)) {
+      _acceptSuggestion();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(999),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: BoxDecoration(
-          color: isReady ? const Color(0xFFE3F4EC) : const Color(0xFFE7EFFC),
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(
-            color: isReady
-                ? const Color(0xFF8FD4B2)
-                : AppColors.lightBlue.withValues(alpha: 0.55),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.auto_awesome_rounded,
-              size: 14,
-              color: isReady ? const Color(0xFF1B7A4B) : AppColors.darkBlue,
+    return AnimatedBuilder(
+      animation: widget.controller,
+      builder: (context, _) {
+        final isEmpty = widget.controller.text.isEmpty;
+        final dragRatio = (_dragDx / _acceptThreshold).clamp(0.0, 1.0);
+        final willAccept = _dragDx >= _acceptThreshold;
+
+        final borderColor = widget.hasError
+            ? AppColors.coralRed
+            : willAccept
+            ? const Color(0xFF1B7A4B)
+            : _focusNode.hasFocus
+            ? AppColors.darkBlue
+            : const Color(0xFFBFC8D8);
+
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(13),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF8FAFE),
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(
+                color: borderColor,
+                width: (_focusNode.hasFocus || willAccept) ? 1.6 : 1.0,
+              ),
             ),
-            const SizedBox(width: 6),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  isReady
-                      ? 'AI Recommendation Ready'
-                      : 'Generate AI recommendation',
-                  style: TextStyle(
-                    fontFamily: TourTypography.sansFamily,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color:
-                        isReady ? const Color(0xFF144D31) : AppColors.darkBlue,
+            child: Stack(
+              children: [
+                if (isEmpty && dragRatio > 0.02)
+                  Positioned.fill(
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: dragRatio,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              (willAccept
+                                      ? const Color(0xFF1B7A4B)
+                                      : AppColors.lightBlue)
+                                  .withValues(alpha: 0.14),
+                              (willAccept
+                                      ? const Color(0xFF1B7A4B)
+                                      : AppColors.lightBlue)
+                                  .withValues(alpha: 0.05),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
+
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onTap: isEmpty ? () => _focusNode.requestFocus() : null,
+                  onHorizontalDragUpdate: isEmpty
+                      ? (details) {
+                          setState(() {
+                            _dragDx = (_dragDx + details.delta.dx).clamp(
+                              0.0,
+                              84.0,
+                            );
+                          });
+                        }
+                      : null,
+                  onHorizontalDragEnd: isEmpty
+                      ? (details) {
+                          final velocity = details.primaryVelocity ?? 0.0;
+                          if (_dragDx >= _acceptThreshold || velocity > 220) {
+                            _acceptSuggestion();
+                          } else {
+                            setState(() => _dragDx = 0.0);
+                          }
+                        }
+                      : null,
+                  onHorizontalDragCancel: isEmpty
+                      ? () => setState(() => _dragDx = 0.0)
+                      : null,
+                  child: isEmpty
+                      ? Stack(
+                          children: [
+                            Positioned.fill(
+                              child: Focus(
+                                onKeyEvent: _handleKeyEvent,
+                                child: TextField(
+                                  controller: widget.controller,
+                                  focusNode: _focusNode,
+                                  maxLines: null,
+                                  onChanged: widget.onChanged,
+                                  style: const TextStyle(
+                                    fontFamily: TourTypography.sansFamily,
+                                    fontSize: 13.0,
+                                    height: 1.36,
+                                    color: AppColors.nearBlackText,
+                                  ),
+                                  decoration: const InputDecoration(
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    isDense: true,
+                                    contentPadding: EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 10,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                minHeight: widget.maxLines * 19.0 + 18.0,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                child: Transform.translate(
+                                  offset: Offset(_dragDx * 0.22, 0),
+                                  child: Text.rich(
+                                    TextSpan(
+                                      style: TextStyle(
+                                        fontFamily: TourTypography.sansFamily,
+                                        fontSize: 13.0,
+                                        height: 1.36,
+                                        color: willAccept
+                                            ? const Color(0xFF144D31)
+                                            : const Color(0xFF8390A6),
+                                      ),
+                                      children: [
+                                        TextSpan(
+                                          text: '${widget.suggestionText}  ',
+                                        ),
+                                        WidgetSpan(
+                                          alignment:
+                                              PlaceholderAlignment.middle,
+                                          child: GestureDetector(
+                                            onTap: _acceptSuggestion,
+                                            child: AnimatedContainer(
+                                              duration: const Duration(
+                                                milliseconds: 140,
+                                              ),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 7,
+                                                    vertical: 2.5,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: willAccept
+                                                    ? const Color(0xFFD7F2E3)
+                                                    : const Color(0xFFE4E9F2),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                                border: Border.all(
+                                                  color: willAccept
+                                                      ? const Color(0xFF56B985)
+                                                      : const Color(0xFFCAD4E4),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                willAccept
+                                                    ? 'Accept ✓'
+                                                    : 'Swipe →',
+                                                style: TextStyle(
+                                                  fontFamily:
+                                                      TourTypography.sansFamily,
+                                                  fontSize: 10.5,
+                                                  fontWeight: FontWeight.w600,
+                                                  height: 1.15,
+                                                  color: willAccept
+                                                      ? const Color(0xFF144D31)
+                                                      : const Color(0xFF4F5D78),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        )
+                      : Focus(
+                          onKeyEvent: _handleKeyEvent,
+                          child: TextField(
+                            controller: widget.controller,
+                            focusNode: _focusNode,
+                            minLines: widget.maxLines,
+                            maxLines: null,
+                            onChanged: widget.onChanged,
+                            style: const TextStyle(
+                              fontFamily: TourTypography.sansFamily,
+                              fontSize: 13.0,
+                              height: 1.36,
+                              color: AppColors.nearBlackText,
+                            ),
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              enabledBorder: InputBorder.none,
+                              focusedBorder: InputBorder.none,
+                              isDense: true,
+                              contentPadding: EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                            ),
+                          ),
+                        ),
                 ),
-              ),
+
+                if (!isEmpty && _justAccepted)
+                  Positioned(
+                    right: 8,
+                    bottom: 6,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2.5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE3F4EC),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_rounded,
+                            size: 12,
+                            color: Color(0xFF1B7A4B),
+                          ),
+                          SizedBox(width: 3),
+                          Text(
+                            'Accepted',
+                            style: TextStyle(
+                              fontFamily: TourTypography.sansFamily,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF144D31),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _SuggestionFillChip extends StatelessWidget {
-  const _SuggestionFillChip({
-    required this.label,
-    required this.onTap,
-    this.isApplied = false,
-  });
-
-  final String label;
-  final VoidCallback onTap;
-  final bool isApplied;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 160),
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-        decoration: BoxDecoration(
-          color: isApplied ? const Color(0xFFE3F4EC) : const Color(0xFFEAF2FC),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isApplied
-                ? const Color(0xFF8FD4B2)
-                : AppColors.lightBlue.withValues(alpha: 0.45),
           ),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(top: 1),
-              child: Icon(
-                isApplied
-                    ? Icons.check_circle_rounded
-                    : Icons.auto_awesome_rounded,
-                size: 14,
-                color: isApplied ? const Color(0xFF1B7A4B) : AppColors.darkBlue,
-              ),
-            ),
-            const SizedBox(width: 7),
-            Expanded(
-              child: Text(
-                label,
-                style: TextStyle(
-                  fontFamily: TourTypography.sansFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  height: 1.32,
-                  color: isApplied
-                      ? const Color(0xFF144D31)
-                      : AppColors.darkBlue,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ActionPlanSceneBadge extends StatelessWidget {
-  const _ActionPlanSceneBadge({super.key, required this.isReady});
-
-  final bool isReady;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: isReady ? const Color(0xFFD0EEDB) : const Color(0xFFD6E4FA),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Icon(
-        isReady ? Icons.task_alt_rounded : Icons.edit_note_rounded,
-        size: 22,
-        color: isReady ? const Color(0xFF1B7A4B) : AppColors.darkBlue,
-      ),
+        );
+      },
     );
   }
 }
@@ -2864,23 +2852,21 @@ class _ActionBuilderStepCard extends StatelessWidget {
     required this.title,
     required this.isDone,
     required this.child,
-    this.trailing,
   });
 
   final String stepLabel;
   final String title;
   final bool isDone;
   final Widget child;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
       decoration: BoxDecoration(
         color: AppColors.white,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isDone
               ? AppColors.lightBlue.withValues(alpha: 0.65)
@@ -2899,39 +2885,54 @@ class _ActionBuilderStepCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                isDone
-                    ? Icons.check_circle_rounded
-                    : Icons.radio_button_unchecked_rounded,
-                size: 18,
-                color: isDone ? const Color(0xFF1B7A4B) : AppColors.darkBlue,
-              ),
-              const SizedBox(width: 7),
-              Text(
-                stepLabel.toUpperCase(),
-                style: const TextStyle(
-                  fontFamily: TourTypography.sansFamily,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.9,
-                  color: AppColors.lightBlue,
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        stepLabel.toUpperCase(),
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: TourTypography.sansFamily,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.7,
+                          color: AppColors.lightBlue,
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 5),
+                        child: Text(
+                          '·',
+                          style: TextStyle(
+                            fontFamily: TourTypography.sansFamily,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF9FB0CF),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        title,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          fontFamily: TourTypography.sansFamily,
+                          fontSize: 13.5,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.nearBlackText,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-              const Spacer(),
-              ?trailing,
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            title,
-            style: const TextStyle(
-              fontFamily: TourTypography.sansFamily,
-              fontSize: 14.5,
-              fontWeight: FontWeight.w700,
-              color: AppColors.nearBlackText,
-            ),
-          ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 6),
           child,
         ],
       ),

@@ -77,8 +77,8 @@ class _Screen018VideoDetailState extends ConsumerState<Screen018VideoDetail> {
     final isLiked = likedIds.contains(problem.id);
     final likeCount = problem.baseLikes + (isLiked ? 1 : 0);
 
-    final smallActionText = (item.highlightText != null &&
-            item.highlightText!.trim().isNotEmpty)
+    final smallActionText =
+        (item.highlightText != null && item.highlightText!.trim().isNotEmpty)
         ? item.highlightText!.trim()
         : item.description;
 
@@ -199,8 +199,9 @@ class _Screen018VideoDetailState extends ConsumerState<Screen018VideoDetail> {
                                   border: Border.all(
                                     color: _stepMarked
                                         ? const Color(0xFF77CCA0)
-                                        : AppColors.lightBlue
-                                            .withValues(alpha: 0.65),
+                                        : AppColors.lightBlue.withValues(
+                                            alpha: 0.65,
+                                          ),
                                     width: 1.5,
                                   ),
                                 ),

@@ -5,6 +5,15 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/constants/durations.dart';
 import '../../core/widgets/phone_viewport_shell.dart';
+import '../../features/account/presentation/screen_025_create_account.dart';
+import '../../features/account/presentation/screen_026_verify_contacts.dart';
+import '../../features/account/presentation/screen_027_tell_us_about_yourself.dart';
+import '../../features/account/presentation/screen_028_more_details.dart';
+import '../../features/account/presentation/screen_029_brings_you.dart';
+import '../../features/account/presentation/screen_030_setup_complete.dart';
+import '../../features/account/presentation/screen_031_sign_in.dart';
+import '../../features/account/presentation/screen_037_profile_success.dart';
+import '../../features/account/presentation/screen_038_home_dashboard.dart';
 import '../../features/explore/data/walkthrough_content.dart';
 import '../../features/explore/presentation/screen_010_explore_home.dart';
 import '../../features/explore/presentation/screen_032_036_resource_detail.dart';
@@ -253,9 +262,83 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/onboarding/screen-024',
             name: 'screen024',
-            pageBuilder: (context, state) => _fadePage(
+            pageBuilder: (context, state) => _translucentOverlayPage(
               key: state.pageKey,
               child: const Screen024LoginPrompt(),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-025',
+            name: 'screen025',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: const Screen025CreateAccount(),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-026',
+            name: 'screen026',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: const Screen026VerifyContacts(),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-027',
+            name: 'screen027',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: const Screen027TellUsAboutYourself(),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-028',
+            name: 'screen028',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: const Screen028MoreDetails(),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-029',
+            name: 'screen029',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: const Screen029BringsYou(),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-030',
+            name: 'screen030',
+            pageBuilder: (context, state) => _fadePage(
+              key: state.pageKey,
+              child: const Screen030SetupComplete(),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-031',
+            name: 'screen031',
+            pageBuilder: (context, state) => _slideTransitionPage(
+              key: state.pageKey,
+              child: const Screen031SignIn(),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-037',
+            name: 'screen037',
+            pageBuilder: (context, state) => _fadePage(
+              key: state.pageKey,
+              child: Screen037ProfileSuccess(
+                interruptedProblemId: state.uri.queryParameters['problemId'],
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/onboarding/screen-038',
+            name: 'screen038',
+            pageBuilder: (context, state) => _fadePage(
+              key: state.pageKey,
+              child: const Screen038HomeDashboard(),
             ),
           ),
           GoRoute(
@@ -317,6 +400,28 @@ CustomTransitionPage<void> _slideTransitionPage({
           ),
         ),
       );
+    },
+  );
+}
+
+CustomTransitionPage<void> _translucentOverlayPage({
+  required LocalKey key,
+  required Widget child,
+}) {
+  return CustomTransitionPage<void>(
+    key: key,
+    opaque: false,
+    barrierDismissible: false,
+    barrierColor: Colors.transparent,
+    transitionDuration: const Duration(milliseconds: 240),
+    reverseTransitionDuration: const Duration(milliseconds: 200),
+    child: child,
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      return FadeTransition(opacity: curved, child: child);
     },
   );
 }

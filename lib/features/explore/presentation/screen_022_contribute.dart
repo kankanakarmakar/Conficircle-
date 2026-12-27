@@ -24,7 +24,6 @@ class Screen022Contribute extends ConsumerStatefulWidget {
 class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
   final TextEditingController _recommendController = TextEditingController();
   final TextEditingController _whenBestController = TextEditingController();
-  bool _submitted = false;
   bool _showEmptyError = false;
 
   static const Color _bgTop = Color(0xFFF6F8FC);
@@ -42,10 +41,129 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
       setState(() => _showEmptyError = true);
       return;
     }
-    setState(() {
-      _showEmptyError = false;
-      _submitted = true;
-    });
+    setState(() => _showEmptyError = false);
+    _showThankYouPopup();
+  }
+
+  Future<void> _showThankYouPopup() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          backgroundColor: AppColors.white,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 68,
+                  height: 68,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFFFF4DC),
+                    border: Border.all(
+                      color: const Color(0xFFF3C65F),
+                      width: 2,
+                    ),
+                  ),
+                  child: const Icon(
+                    Icons.workspace_premium_rounded,
+                    size: 36,
+                    color: Color(0xFFD98200),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Thank You for Sharing!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.nearBlackText,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Your helpful approach has been saved for review.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontFamily: TourTypography.sansFamily,
+                    fontSize: 13.5,
+                    height: 1.4,
+                    color: AppColors.darkGreyText,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF3F7FE),
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: const Color(0xFFD5E2F8)),
+                  ),
+                  child: const Column(
+                    children: [
+                      _LoyaltyRewardRow(
+                        icon: Icons.verified_rounded,
+                        iconColor: AppColors.darkBlue,
+                        title: 'Community Helper Badge',
+                        subtitle: 'Unlocked for sharing a resource',
+                      ),
+                      SizedBox(height: 10),
+                      _LoyaltyRewardRow(
+                        icon: Icons.stars_rounded,
+                        iconColor: Color(0xFFD98200),
+                        title: '+50 Loyalty Points',
+                        subtitle: 'Earn perks as you help others grow',
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.darkBlue,
+                      foregroundColor: AppColors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(23),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop();
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go('/onboarding/screen-011/${widget.problemId}');
+                      }
+                    },
+                    child: const Text(
+                      'Done',
+                      style: TextStyle(
+                        fontFamily: TourTypography.sansFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -86,8 +204,8 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
                         context.go('/onboarding/screen-011/${problem.id}');
                       }
                     },
-                    totalDots: problem.totalDots,
-                    completedDots: completedDots > 0 ? completedDots : 5,
+                    totalDots: 0,
+                    completedDots: 0,
                     isLiked: isLiked,
                     likeCount: likeCount,
                     showLikeCounter: true,
@@ -123,9 +241,7 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
                             child: Row(
                               children: [
                                 EmotionalAvatar(
-                                  emotion: _submitted
-                                      ? AvatarEmotion.happy
-                                      : AvatarEmotion.neutral,
+                                  emotion: AvatarEmotion.neutral,
                                   useMale: useMale,
                                   size: 56,
                                 ),
@@ -191,9 +307,8 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
                             controller: _recommendController,
                             maxLines: 4,
                             onChanged: (_) {
-                              if (_submitted || _showEmptyError) {
+                              if (_showEmptyError) {
                                 setState(() {
-                                  _submitted = false;
                                   _showEmptyError = false;
                                 });
                               }
@@ -320,28 +435,6 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
                               ),
                             ],
                           ),
-
-                          if (_submitted) ...[
-                            const SizedBox(height: 14),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE6F0FD),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.lightBlue),
-                              ),
-                              child: const Text(
-                                'Thank you! Your helpful approach has been saved for review.',
-                                style: TextStyle(
-                                  fontFamily: TourTypography.sansFamily,
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.darkBlue,
-                                ),
-                              ),
-                            ),
-                          ],
                         ],
                       ),
                     ),
@@ -377,6 +470,62 @@ class _Screen022ContributeState extends ConsumerState<Screen022Contribute> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LoyaltyRewardRow extends StatelessWidget {
+  const _LoyaltyRewardRow({
+    required this.icon,
+    required this.iconColor,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 20, color: iconColor),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: TourTypography.sansFamily,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.nearBlackText,
+                ),
+              ),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  fontFamily: TourTypography.sansFamily,
+                  fontSize: 12,
+                  color: AppColors.darkGreyText,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

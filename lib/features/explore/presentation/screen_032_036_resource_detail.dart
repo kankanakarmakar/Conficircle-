@@ -204,10 +204,7 @@ class _ScreenResourceDetailState extends ConsumerState<ScreenResourceDetail> {
     );
   }
 
-  Widget _buildBodyByType(
-    ExploreResourceType type,
-    ExploreResourceItem item,
-  ) {
+  Widget _buildBodyByType(ExploreResourceType type, ExploreResourceItem item) {
     final body = item.content?.trim() ?? '';
     final highlight = item.highlightText?.trim() ?? '';
 

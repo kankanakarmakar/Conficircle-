@@ -15,11 +15,10 @@ import '../widgets/problem_illustration.dart';
 
 /// Screen 010 — Home: What would you like to explore?
 ///
-/// Displays a searchable 2-column grid of Level 4 taxonomy problem tiles with
-/// an animated ConfiCircle guide, like counts (read-only), greyed-out completed
-/// tiles (which remain tappable), infinite scrolling when logged in, and
-/// Screen 024 login gating after 20 scrolled tiles or 2 completed tiles when
-/// logged out.
+/// Displays a searchable 2-column grid of 20 Level 4 taxonomy problem tiles
+/// with an animated ConfiCircle guide, like counts (read-only), greyed-out
+/// completed tiles (which remain tappable), and Screen 024 login gating after
+/// 20 scrolled tiles or 2 completed tiles when logged out.
 class Screen010ExploreHome extends ConsumerStatefulWidget {
   const Screen010ExploreHome({super.key});
 
@@ -35,7 +34,6 @@ class _Screen010ExploreHomeState extends ConsumerState<Screen010ExploreHome>
   final TextEditingController _searchController = TextEditingController();
 
   String _query = '';
-  bool _triggeredScrollLoginGate = false;
   String? _newlyCompletedHighlightId;
 
   static const Color _bgTop = Color(0xFFF1F5FB);
@@ -86,28 +84,6 @@ class _Screen010ExploreHomeState extends ConsumerState<Screen010ExploreHome>
     ref
         .read(exploreScrollOffsetProvider.notifier)
         .save(_scrollController.offset);
-
-    final pos = _scrollController.position;
-    final isLoggedIn = ref.read(isLoggedInProvider);
-
-    if (isLoggedIn) {
-      if (pos.pixels >= pos.maxScrollExtent - 280) {
-        ref.read(exploreCatalogCountProvider.notifier).loadNextBatch(true);
-      }
-    } else {
-      // Logged-out user reaches end after 20 tiles: reveal / prompt Screen 024.
-      if (_query.trim().isEmpty &&
-          pos.maxScrollExtent > 120 &&
-          pos.pixels >= pos.maxScrollExtent - 24 &&
-          !_triggeredScrollLoginGate) {
-        _triggeredScrollLoginGate = true;
-        context.push('/onboarding/screen-024').then((_) {
-          if (mounted) {
-            _triggeredScrollLoginGate = false;
-          }
-        });
-      }
-    }
   }
 
   @override
@@ -161,16 +137,13 @@ class _Screen010ExploreHomeState extends ConsumerState<Screen010ExploreHome>
     });
 
     final isLoggedIn = ref.watch(isLoggedInProvider);
-    final loadedCount = ref.watch(exploreCatalogCountProvider);
     final progressMap = ref.watch(problemProgressMapProvider);
     final likedIds = ref.watch(likedProblemIdsProvider);
     final isMuted = ref.watch(intakeMutedProvider);
     final audio = ref.read(exploreAudioProvider)..setMuted(isMuted);
 
-    // Ensure at least 20 tiles when logged out, or infinite expandable buffer when logged in.
-    final effectiveCount = isLoggedIn
-        ? (loadedCount < 18 ? 18 : loadedCount)
-        : 20;
+    // Always cap Screen 010 to the 20 curated Level 4 topics (no infinite scroll).
+    const effectiveCount = 20;
     final allItems = ProblemCatalog.buildCatalogUpTo(effectiveCount);
 
     final q = _query.trim().toLowerCase();
@@ -501,44 +474,34 @@ class _Screen010ExploreHomeState extends ConsumerState<Screen010ExploreHome>
                           ),
                         ),
 
-                      // Logged-out 20-tile lock banner OR logged-in infinite scroll loader
+                      // Logged-out 20-tile lock banner OR logged-in 20-topic end-of-list caption
                       SliverToBoxAdapter(
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                           child: !isLoggedIn && q.isEmpty
                               ? _LoggedOutTeaserFooter(
-                                  onLoginPressed: () =>
+                                  lockedLeft: ProblemCatalog.byIndex(20),
+                                  lockedRight: ProblemCatalog.byIndex(21),
+                                  onLockedTileTap: () =>
                                       context.push('/onboarding/screen-024'),
+                                  onSignInPressed: () =>
+                                      context.push('/onboarding/screen-031'),
+                                  onSignUpPressed: () =>
+                                      context.push('/onboarding/screen-025'),
                                 )
                               : isLoggedIn && q.isEmpty
-                              ? Column(
-                                  children: [
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        const SizedBox(
-                                          width: 16,
-                                          height: 16,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                            color: _brandBlue,
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        Text(
-                                          'Loading more Level 4 topics (${visibleItems.length} loaded)...',
-                                          style: const TextStyle(
-                                            fontFamily:
-                                                TourTypography.sansFamily,
-                                            fontSize: 12.5,
-                                            color: Color(0xFF566B92),
-                                          ),
-                                        ),
-                                      ],
+                              ? const Padding(
+                                  padding: EdgeInsets.only(top: 6),
+                                  child: Text(
+                                    'Showing all 20 curated topics.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontFamily: TourTypography.sansFamily,
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w500,
+                                      color: Color(0xFF566B92),
                                     ),
-                                  ],
+                                  ),
                                 )
                               : const SizedBox(height: 12),
                         ),
@@ -758,60 +721,65 @@ class _ProblemTileState extends State<_ProblemTile> {
 }
 
 class _LoggedOutTeaserFooter extends StatelessWidget {
-  const _LoggedOutTeaserFooter({required this.onLoginPressed});
+  const _LoggedOutTeaserFooter({
+    required this.lockedLeft,
+    required this.lockedRight,
+    required this.onLockedTileTap,
+    required this.onSignInPressed,
+    required this.onSignUpPressed,
+  });
 
-  final VoidCallback onLoginPressed;
+  final Level4Problem lockedLeft;
+  final Level4Problem lockedRight;
+  final VoidCallback onLockedTileTap;
+  final VoidCallback onSignInPressed;
+  final VoidCallback onSignUpPressed;
 
   @override
   Widget build(BuildContext context) {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        // Blurred teaser tiles behind login card matching Screen 024 preview
-        Opacity(
-          opacity: 0.45,
-          child: ImageFiltered(
-            imageFilter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: TourColors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Container(
-                    height: 120,
-                    decoration: BoxDecoration(
-                      color: TourColors.white,
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                ),
-              ],
-            ),
+        // Blurred locked topic tiles previewing topics beyond 20
+        GestureDetector(
+          onTap: onLockedTileTap,
+          child: Row(
+            children: [
+              Expanded(child: _LockedTopicPreviewCard(problem: lockedLeft)),
+              const SizedBox(width: 10),
+              Expanded(child: _LockedTopicPreviewCard(problem: lockedRight)),
+            ],
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(top: 34),
+          padding: const EdgeInsets.only(top: 108),
           child: Stack(
             clipBehavior: Clip.none,
             alignment: Alignment.topCenter,
             children: [
+              Positioned(
+                right: 12,
+                top: -88,
+                width: 102,
+                height: 98,
+                child: Image.asset(
+                  AppAssets.avatarFemale,
+                  fit: BoxFit.contain,
+                  alignment: Alignment.bottomCenter,
+                  cacheWidth: 420,
+                  filterQuality: FilterQuality.medium,
+                ),
+              ),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.fromLTRB(20, 40, 20, 20),
+                padding: const EdgeInsets.fromLTRB(18, 38, 18, 18),
                 decoration: BoxDecoration(
                   color: TourColors.white,
                   borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: const Color(0xFFD8E2F2)),
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0xFF142447).withValues(alpha: 0.10),
+                      color: const Color(0xFF142447).withValues(alpha: 0.12),
                       blurRadius: 20,
                       offset: const Offset(0, 8),
                     ),
@@ -820,42 +788,81 @@ class _LoggedOutTeaserFooter extends StatelessWidget {
                 child: Column(
                   children: [
                     const Text(
-                      'Log in to keep exploring',
+                      'Sign in or sign up to explore more',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: TourTypography.sansFamily,
-                        fontSize: 19,
+                        fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: Color(0xFF142447),
                       ),
                     ),
                     const SizedBox(height: 6),
                     const Text(
-                      'Create a free account to unlock infinite Level 4 topics and save your progress.',
+                      'You have viewed 20 topics. Sign in or sign up for a free account to unlock all topics and save your progress.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: TourTypography.sansFamily,
-                        fontSize: 13.5,
+                        fontSize: 13,
                         height: 1.38,
                         color: Color(0xFF4F6286),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 46,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF152447),
-                          foregroundColor: TourColors.white,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(23),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 46,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF152447),
+                                foregroundColor: TourColors.white,
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(23),
+                                ),
+                              ),
+                              onPressed: onSignInPressed,
+                              child: const Text(
+                                'Sign in',
+                                style: TextStyle(
+                                  fontFamily: TourTypography.sansFamily,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                        onPressed: onLoginPressed,
-                        child: const Text('Log in / Unlock All'),
-                      ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: SizedBox(
+                            height: 46,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: const Color(0xFF142447),
+                                side: const BorderSide(
+                                  color: Color(0xFF1F3878),
+                                  width: 1.4,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(23),
+                                ),
+                              ),
+                              onPressed: onSignUpPressed,
+                              child: const Text(
+                                'Sign up',
+                                style: TextStyle(
+                                  fontFamily: TourTypography.sansFamily,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -863,8 +870,8 @@ class _LoggedOutTeaserFooter extends StatelessWidget {
               Positioned(
                 top: -26,
                 child: Container(
-                  width: 54,
-                  height: 54,
+                  width: 52,
+                  height: 52,
                   decoration: BoxDecoration(
                     color: TourColors.white,
                     shape: BoxShape.circle,
@@ -883,7 +890,7 @@ class _LoggedOutTeaserFooter extends StatelessWidget {
                   child: const Icon(
                     Icons.lock_rounded,
                     color: Color(0xFF214296),
-                    size: 26,
+                    size: 24,
                   ),
                 ),
               ),
@@ -891,6 +898,104 @@ class _LoggedOutTeaserFooter extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _LockedTopicPreviewCard extends StatelessWidget {
+  const _LockedTopicPreviewCard({required this.problem});
+
+  final Level4Problem problem;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 158,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: TourColors.white.withValues(alpha: 0.78),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFD5DFEF)),
+      ),
+      child: Stack(
+        children: [
+          ImageFiltered(
+            imageFilter: ImageFilter.blur(sigmaX: 3.5, sigmaY: 3.5),
+            child: Opacity(
+              opacity: 0.52,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE8EFFA),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      problem.category,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: TourTypography.sansFamily,
+                        fontSize: 9.8,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF214296),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: Center(
+                      child: ProblemIllustration(style: problem.artStyle),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    problem.statement,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF15213F),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(
+                color: const Color(0xEB152447),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock_rounded, size: 12, color: TourColors.white),
+                  SizedBox(width: 4),
+                  Text(
+                    'Locked',
+                    style: TextStyle(
+                      fontFamily: TourTypography.sansFamily,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w700,
+                      color: TourColors.white,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

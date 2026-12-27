@@ -167,33 +167,33 @@ class _RightAnswerFlashcardOverlayState
                                     size: 22,
                                     color: TourColors.sparkleGold,
                                   ),
-                                    const SizedBox(width: 8),
-                                    Flexible(
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          widget.headline,
-                                          maxLines: 1,
-                                          textAlign: TextAlign.center,
-                                          style: const TextStyle(
-                                            fontFamily: TourTypography
-                                                .handwrittenFamily,
-                                            fontSize: 36,
-                                            fontWeight: FontWeight.w700,
-                                            height: 1.05,
-                                            color: AppColors.white,
-                                            shadows: [
-                                              Shadow(
-                                                color: Color(0x550B1633),
-                                                blurRadius: 8,
-                                                offset: Offset(0, 3),
-                                              ),
-                                            ],
-                                          ),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        widget.headline,
+                                        maxLines: 1,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontFamily:
+                                              TourTypography.handwrittenFamily,
+                                          fontSize: 36,
+                                          fontWeight: FontWeight.w700,
+                                          height: 1.05,
+                                          color: AppColors.white,
+                                          shadows: [
+                                            Shadow(
+                                              color: Color(0x550B1633),
+                                              blurRadius: 8,
+                                              offset: Offset(0, 3),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),
-                                    const SizedBox(width: 8),
+                                  ),
+                                  const SizedBox(width: 8),
                                   const Icon(
                                     Icons.auto_awesome_rounded,
                                     size: 20,

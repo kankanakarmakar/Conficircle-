@@ -1,3 +1,10 @@
+import 'package:conficircle/features/account/presentation/screen_025_create_account.dart';
+import 'package:conficircle/features/account/presentation/screen_026_verify_contacts.dart';
+import 'package:conficircle/features/account/presentation/screen_027_tell_us_about_yourself.dart';
+import 'package:conficircle/features/account/presentation/screen_028_more_details.dart';
+import 'package:conficircle/features/account/presentation/screen_029_brings_you.dart';
+import 'package:conficircle/features/account/presentation/screen_030_setup_complete.dart';
+import 'package:conficircle/features/account/presentation/screen_031_sign_in.dart';
 import 'package:conficircle/features/explore/data/explore_models.dart';
 import 'package:conficircle/features/explore/data/walkthrough_content.dart';
 import 'package:conficircle/features/explore/presentation/screen_010_explore_home.dart';
@@ -5,6 +12,7 @@ import 'package:conficircle/features/explore/presentation/screen_011_problem_int
 import 'package:conficircle/features/explore/presentation/screen_017_tool_detail.dart';
 import 'package:conficircle/features/explore/presentation/screen_018_video_detail.dart';
 import 'package:conficircle/features/explore/presentation/screen_022_contribute.dart';
+import 'package:conficircle/features/explore/presentation/screen_024_login_prompt.dart';
 import 'package:conficircle/features/explore/presentation/screen_032_036_resource_detail.dart';
 import 'package:conficircle/features/explore/presentation/walkthrough_step_screen.dart';
 import 'package:conficircle/features/explore/widgets/answer_reaction_popup.dart';
@@ -95,6 +103,45 @@ GoRouter _buildExploreRouter() {
           resourceId: state.pathParameters['resourceId'] ?? '',
           expectedType: ExploreResourceType.story,
         ),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-024',
+        pageBuilder: (_, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          opaque: false,
+          barrierColor: Colors.transparent,
+          child: const Screen024LoginPrompt(),
+          transitionsBuilder: (_, anim, _, child) =>
+              FadeTransition(opacity: anim, child: child),
+        ),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-025',
+        builder: (_, _) => const Screen025CreateAccount(),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-026',
+        builder: (_, _) => const Screen026VerifyContacts(),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-027',
+        builder: (_, _) => const Screen027TellUsAboutYourself(),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-028',
+        builder: (_, _) => const Screen028MoreDetails(),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-029',
+        builder: (_, _) => const Screen029BringsYou(),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-030',
+        builder: (_, _) => const Screen030SetupComplete(),
+      ),
+      GoRoute(
+        path: '/onboarding/screen-031',
+        builder: (_, _) => const Screen031SignIn(),
       ),
     ],
   );
@@ -353,7 +400,9 @@ void main() {
       expect(find.text('Practical Tools & You May Like'), findsOneWidget);
 
       // Verify Story Sub-screen (Screen 036) from You May Like
-      final storyFinder = find.text('One curiosity coffee that clarified two job paths');
+      final storyFinder = find.text(
+        'One curiosity coffee that clarified two job paths',
+      );
       await tester.ensureVisible(storyFinder);
       await tester.tap(storyFinder);
       await tester.pumpAndSettle();
@@ -534,7 +583,9 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
-      final dykCard = find.text('A 2-second pause barely registers to listeners');
+      final dykCard = find.text(
+        'A 2-second pause barely registers to listeners',
+      );
       await tester.ensureVisible(dykCard);
       await tester.tap(dykCard);
       await tester.pumpAndSettle();
@@ -551,16 +602,15 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
-      // Screen 019 -> AI generate buttons for Your Action & Success Check,
-      // removed day-preset chips, timeframe guidance under time picker,
-      // and motivational card placed at the end of the scrollable form.
+      // Screen 019 -> Gmail-style swipe-right to accept ghost suggestions,
+      // timeframe guidance under time picker, and motivational card at end.
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
       expect(find.text('In 3 days'), findsNothing);
       expect(find.text('Within 7 days'), findsNothing);
       expect(find.text('In 14 days'), findsNothing);
       expect(find.text('Within 30 days'), findsNothing);
-      expect(find.text('Generate AI recommendation'), findsNWidgets(2));
+      expect(find.text('Swipe →'), findsNWidgets(2));
 
       // Verify timeframe guidance sits under time picker row
       final timeBtnBottom = tester
@@ -582,15 +632,20 @@ void main() {
           .dy;
       expect(motivationalTop, greaterThan(successTitleBottom));
 
-      // Generate AI recommendation for Your Action -> flips card to ACTION SET
-      await tester.tap(find.text('Generate AI recommendation').first);
+      // Swipe right to accept Your Action suggestion -> flips card to ACTION SET
+      await tester.drag(
+        find.textContaining('Rehearse a 20-second opening'),
+        const Offset(140, 0),
+      );
       await tester.pumpAndSettle();
       expect(find.text('ACTION SET'), findsOneWidget);
 
-      // Generate AI recommendation for Success Check
-      final secondAiBtn = find.text('Generate AI recommendation').first;
-      await tester.ensureVisible(secondAiBtn);
-      await tester.tap(secondAiBtn);
+      // Swipe right to accept Success Check suggestion
+      final secondGhost = find.textContaining(
+        'I can state the decision and my recommendation',
+      );
+      await tester.ensureVisible(secondGhost);
+      await tester.drag(secondGhost, const Offset(140, 0));
       await tester.pumpAndSettle();
       expect(find.text('Plan ready'), findsOneWidget);
       await tester.tap(find.text('Next'));
@@ -705,8 +760,8 @@ void main() {
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
 
-      // Screen 019 -> APT-P001-01 via AI recommendation button
-      await tester.tap(find.text('Generate AI recommendation').first);
+      // Screen 019 -> APT-P001-01 via swipe-right to accept suggestion
+      await tester.drag(find.text('Swipe →').first, const Offset(140, 0));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Next'));
       await tester.pumpAndSettle();
@@ -845,15 +900,127 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Appraisal Evidence Sheet'), findsOneWidget);
-      expect(
-        find.text('Rating and Pay Discussion Checklist'),
-        findsOneWidget,
-      );
+      expect(find.text('Rating and Pay Discussion Checklist'), findsOneWidget);
       expect(find.text('Build an evidence-led appraisal case'), findsOneWidget);
       expect(
         find.text('Ask how a rating affects pay or bonus'),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'Screen 010 shows 20 topics when logged out and reveals locked cards + Sign in / Sign up prompt at bottom',
+    (tester) async {
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp.router(routerConfig: _buildExploreRouter()),
+        ),
+      );
+      await tester.pump();
+
+      final grid = tester.widget<SliverGrid>(find.byType(SliverGrid));
+      final delegate = grid.delegate as SliverChildBuilderDelegate;
+      expect(delegate.childCount, 20);
+
+      // Scroll down to end of the 20 tiles
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1600));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Locked'), findsNWidgets(2));
+      expect(find.text('Sign in or sign up to explore more'), findsOneWidget);
+      expect(find.text('Sign in'), findsOneWidget);
+      expect(find.text('Sign up'), findsOneWidget);
+
+      // Tapping a Locked card opens Screen024 blurred Ask-to-Log-In modal
+      await tester.tap(find.text('Locked').first);
+      await tester.pumpAndSettle();
+      expect(find.byType(Screen024LoginPrompt), findsOneWidget);
+      expect(find.text('Create Account'), findsOneWidget);
+      expect(
+        find.text('Log in if you already have an account'),
+        findsOneWidget,
+      );
+
+      // Close returns to exact same Screen010 position
+      await tester.tap(find.byIcon(Icons.close_rounded));
+      await tester.pumpAndSettle();
+      expect(find.byType(Screen024LoginPrompt), findsNothing);
+      expect(find.text('Sign in or sign up to explore more'), findsOneWidget);
+
+      // Tap Sign up -> opens Screen025 Create Account
+      await tester.tap(find.text('Sign up'));
+      await tester.pumpAndSettle();
+      expect(find.text('Create Account'), findsWidgets);
+      await tester.enterText(find.byType(TextField).at(0), 'Aarav');
+      await tester.enterText(find.byType(TextField).at(1), 'Sharma');
+      await tester.enterText(find.byType(TextField).at(2), '+91 9876543210');
+      await tester.enterText(find.byType(TextField).at(3), 'aarav@example.com');
+      await tester.enterText(find.byType(TextField).at(4), 'secret123');
+      final createBtn = find.widgetWithText(ElevatedButton, 'Create Account');
+      await tester.ensureVisible(createBtn);
+      await tester.tap(createBtn);
+      await tester.pumpAndSettle();
+
+      // Screen026 -> Verify phone & email
+      expect(find.text('Verify your phone\nand email'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(0), '123456');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Verify').at(0));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).at(0), '654321');
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Verify').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ElevatedButton, 'Continue'));
+      await tester.pumpAndSettle();
+
+      // Screen027 -> Select 2 roles -> reveals optional primary role question
+      expect(find.text('Tell us about yourself'), findsOneWidget);
+      await tester.tap(find.text('Working Professional'));
+      await tester.pumpAndSettle();
+      expect(find.text('Which role should we focus on first?'), findsNothing);
+      await tester.tap(find.text('College Student'));
+      await tester.pumpAndSettle();
+      expect(find.text('Which role should we focus on first?'), findsOneWidget);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Screen028 -> General + role-specific fields
+      expect(find.text('A few more details'), findsOneWidget);
+      await tester.enterText(find.byType(TextField).at(0), '24');
+      await tester.enterText(find.byType(TextField).at(1), 'Bengaluru');
+      await tester.enterText(find.byType(TextField).at(2), 'Karnataka');
+      await tester.enterText(find.byType(TextField).at(3), 'India');
+      await tester.enterText(find.byType(TextField).at(4), '2');
+      await tester.tap(find.text('PG'));
+      await tester.pump();
+      await tester.enterText(find.byType(TextField).at(6), 'Design');
+      await tester.enterText(find.byType(TextField).at(7), '2nd year');
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+
+      // Screen029 -> Reuse Screen007 options -> Screen030 -> Screen010
+      expect(find.text('What brings you to ConfiCircle?'), findsOneWidget);
+      await tester.tap(find.text("I'm just exploring."));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text("You're all set, Aarav!"), findsOneWidget);
+
+      // Returning to Screen 010 as a signed-in Member still caps topics at 20 (no infinite scroll).
+      await tester.tap(find.text('Start Exploring'));
+      await tester.pumpAndSettle();
+      final signedInGrid = tester.widget<SliverGrid>(find.byType(SliverGrid));
+      final signedInDelegate =
+          signedInGrid.delegate as SliverChildBuilderDelegate;
+      expect(signedInDelegate.childCount, 20);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, -1600));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Loading more Level 4 topics'), findsNothing);
+      expect(find.text('Showing all 20 curated topics.'), findsOneWidget);
     },
   );
 }
